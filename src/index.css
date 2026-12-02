@@ -9,6 +9,19 @@
 
 @layer base {
   :root {
+    --ms-bg: 210 20% 97%;
+    --ms-card: 0 0% 100%;
+    --ms-border: 220 13% 88%;
+    --ms-text: 222 40% 14%;
+    --ms-sub: 215 16% 42%;
+    --ms-muted: 215 14% 55%;
+    --ms-cyan: 192 80% 38%;
+    --ms-sky: 200 88% 42%;
+    --ms-green: 142 62% 36%;
+    --ms-purple: 258 70% 55%;
+    --ms-amber: 32 90% 44%;
+    --ms-slate: 215 18% 46%;
+    --ms-red: 0 72% 50%;
     /* Light Mode - Clean White with Neon Accents */
     --background: 210 20% 98%;
     --foreground: 220 20% 10%;
@@ -68,6 +81,19 @@
   }
 
   .dark {
+    --ms-bg: 221 45% 7%;
+    --ms-card: 219 40% 10%;
+    --ms-border: 217 33% 17%;
+    --ms-text: 210 40% 96%;
+    --ms-sub: 215 20% 65%;
+    --ms-muted: 215 16% 47%;
+    --ms-cyan: 188 86% 53%;
+    --ms-sky: 199 89% 48%;
+    --ms-green: 142 71% 45%;
+    --ms-purple: 258 89% 66%;
+    --ms-amber: 38 92% 50%;
+    --ms-slate: 215 19% 35%;
+    --ms-red: 0 84% 60%;
     /* Dark Mode - Premium Navy with Neon Accents */
     --background: 222 47% 6%;
     --foreground: 210 40% 98%;
@@ -385,3 +411,6 @@
     text-wrap: pretty;
   }
 }
+.ms-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+.ms-scrollbar::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+.ms-scrollbar::-webkit-scrollbar-track { background: transparent; }

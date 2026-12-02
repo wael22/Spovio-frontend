@@ -134,8 +134,6 @@ api.interceptors.request.use(
     }
 );
 
-// Response interceptor - Handle errors and redirect on 401
-let refreshPromise: Promise<string> | null = null;
 
 api.interceptors.response.use(
     (response) => {
@@ -143,22 +141,7 @@ api.interceptors.response.use(
     },
     async (error) => {
         if (error.response?.status === 401) {
-            // Tenter un refresh AVANT de deconnecter
-            const _orig = error.config;
-            if (!_orig?._retry && !_orig?.url?.includes('/auth/refresh')) {
-                _orig._retry = true;
-                try {
-                    if (!refreshPromise) {
-                        refreshPromise = api.post('/auth/refresh')
-                            .then((r) => { localStorage.setItem('token', r.data.access_token); return r.data.access_token as string; })
-                            .finally(() => { refreshPromise = null; });
-                    }
-                    const newToken = await refreshPromise;
-                    _orig.headers.Authorization = `Bearer ${newToken}`;
-                    return api(_orig);
-                } catch (_e) { /* refresh echoue -> nettoyage ci-dessous */ }
-            }
-            // 🔥 CRITICAL: Clean up stale session immediately on 401
+            // CRITICAL: Clean up stale session immediately on 401
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             localStorage.removeItem('spovio_cached_videos');
@@ -574,4 +557,98 @@ export const aiAnalysisService = {
     deleteAnalysis: (id: number) => api.delete(`/ai/results/${id}`),
 };
 
+// ---------------------------------------------------------------------------
+// Organisateurs : gestion par le super admin + terrains de l'organisateur
+// ---------------------------------------------------------------------------
+export type OrganizerCourt = { id: number; name: string; club_id: number; club_name: string | null; cameras: number; has_ai?: boolean };
+export type AdminOrganizer = {
+    id: number; name: string; email: string; phone_number: string | null;
+    status: 'active' | 'suspended' | string; credits_balance: number;
+    created_at: string | null; last_login_at: string | null; courts: OrganizerCourt[]; ai_enabled: boolean;
+};
+export type AvailableClub = {
+    id: number; name: string; address: string | null;
+    courts: (OrganizerCourt & { assigned_to: { id: number; name: string }[] })[];
+};
+export type CreditHistoryItem = { id: number; amount: number; reason: string | null; created_at: string | null };
+
+export const organizerAdminService = {
+    list: () => api.get<{ organizers: AdminOrganizer[] }>('/admin/organizers'),
+    create: (data: { name: string; email: string; password: string; phone_number?: string }) =>
+        api.post<{ organizer: AdminOrganizer }>('/admin/organizers', data),
+    update: (id: number, data: { name?: string; email?: string; phone_number?: string; status?: 'active' | 'suspended'; ai_enabled?: boolean }) =>
+        api.patch<{ organizer: AdminOrganizer }>(`/admin/organizers/${id}`, data),
+    setPassword: (id: number, password: string) => api.post(`/admin/organizers/${id}/password`, { password }),
+    remove: (id: number) => api.delete(`/admin/organizers/${id}`),
+    availableCourts: () => api.get<{ clubs: AvailableClub[] }>('/admin/organizers/available-courts'),
+    setCourts: (id: number, courtIds: number[]) =>
+        api.put<{ organizer: AdminOrganizer }>(`/admin/organizers/${id}/courts`, { court_ids: courtIds }),
+    changeCredits: (id: number, amount: number, reason?: string) =>
+        api.post<{ organizer: AdminOrganizer }>(`/admin/organizers/${id}/credits`, { amount, reason }),
+    creditsHistory: (id: number) => api.get<{ history: CreditHistoryItem[] }>(`/admin/organizers/${id}/credits`),
+};
+
+export type OrganizerMatchInput = {
+    court_id: number; date: string; start: number; duration?: number; phase?: string; launch_mode?: 'auto' | 'manual'; ai_requested?: boolean;
+    team_a: { name?: string; players: { first_name: string; last_name: string; email: string }[] };
+    team_b: { name?: string; players: { first_name: string; last_name: string; email: string }[] };
+};
+export type OrganizerMatchPatch = Partial<{
+    court_id: number; date: string; start: number; duration: number; phase: string; status: string;
+    launch_mode: 'auto' | 'manual'; ai_requested: boolean; sets: [number, number][];
+    history: { time: string; label: string }[]; recording_start: number;
+    team_a: OrganizerMatchInput['team_a']; team_b: OrganizerMatchInput['team_b'];
+}>;
+export type OrganizerRecordingConfig = { enabled: boolean; auto: boolean; max_minutes: number; extend_max_step: number; cost: number };
+type MatchT = import('@/lib/tournament/types').Match;
+
+export type ReplayVideo = {
+    id: number; title: string; duration: number | null; file_url: string | null; bunny_video_id: string | null;
+    thumbnail_url: string | null; processing_status: string | null; is_expired: boolean; camera_index: number | null;
+    file_size: number | null; created_at: string | null; recorded_at: string | null;
+    ai_status?: string | null; ai_analytics_requested?: boolean; part?: number; part_court?: string;
+};
+    // parties (changement de terrain)};
+export type DeliveryEntry = { status: 'sent' | 'created' | 'error'; user_id?: number; mail?: 'smtp' | 'outbox' | 'failed'; at?: string; error?: string; resent?: boolean };
+export type OrganizerReplay = MatchT & {
+    videos: ReplayVideo[]; sharedWith: string[];
+    delivery: Record<string, DeliveryEntry>; deliveryState: 'none' | 'sending' | 'partial' | 'done';
+};
+export type ReplaysPage = {
+    replays: OrganizerReplay[]; total: number; page: number; pages: number; per_page: number;
+    auto_send: boolean; mail_mode: 'outbox' | 'smtp' | string;
+};
+
+export const organizerService = {
+    
+    getMyCourts: () => api.get<{ courts: OrganizerCourt[]; credits_balance: number; ai_enabled: boolean }>('/organizer/courts'),
+    listMatches: (params?: { from?: string; to?: string }) =>
+        api.get<{ matches: MatchT[]; recording: OrganizerRecordingConfig }>('/organizer/matches', { params }),
+    createMatch: (data: OrganizerMatchInput) =>
+        api.post<{ match: MatchT }>('/organizer/matches', data),
+    updateMatch: (id: string | number, data: OrganizerMatchPatch) =>
+        api.patch<{ match: MatchT }>(`/organizer/matches/${id}`, data),
+    deleteMatch: (id: string | number) => api.delete(`/organizer/matches/${id}`),
+    // Enregistrement réel (désactivé côté serveur tant que ORGANIZER_RECORDING_ENABLED=false)
+    startRecording: (id: string | number) =>
+        api.post<{ match: MatchT; credits_balance: number }>(`/organizer/matches/${id}/recording/start`, {}, { timeout: 90000 }),
+    stopRecording: (id: string | number) =>
+        api.post<{ match: MatchT; credits_balance: number }>(`/organizer/matches/${id}/recording/stop`, {}, { timeout: 60000 }),
+    extendRecording: (id: string | number, minutes: number) =>
+        api.post<{ match: MatchT; credits_balance: number }>(`/organizer/matches/${id}/recording/extend`, { minutes }),
+         switchCourt: (id: string | number, courtId: number) =>
+        api.post<{ match: MatchT; credits_balance: number }>(`/organizer/matches/${id}/recording/switch-court`, { court_id: courtId }, { timeout: 120000 }), 
+    // Replays : vidéos des matchs enregistrés (10 par page)
+        livePreview: (id: string | number, camera = 1) =>
+        api.get<Blob>(`/organizer/matches/${id}/live.jpg`, { responseType: 'blob', params: { camera } }),
+    listReplays: (params: { page?: number; from?: string; to?: string; q?: string; court_id?: number }) =>        api.get<ReplaysPage>('/organizer/replays', { params }),
+       
+    // Envoi aux 4 joueurs (crée les comptes manquants), renvoi d'email, suppression
+    sendReplay: (id: string | number, emails?: string[]) =>
+        api.post<{ replay: OrganizerReplay }>(`/organizer/replays/${id}/send`, emails ? { emails } : {}, { timeout: 120000 }),
+    resendReplay: (id: string | number, email: string) =>
+        api.post<{ replay: OrganizerReplay }>(`/organizer/replays/${id}/resend`, { email }),
+    deleteReplay: (id: string | number) =>
+        api.delete<{ message: string; deleted_videos: number }>(`/organizer/replays/${id}`),
+};
 export default api;

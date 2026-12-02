@@ -45,6 +45,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 // Admin & Club pages — lazy loaded
 const Admin = lazy(() => import("./pages/Admin"));
 const Club = lazy(() => import("./pages/Club"));
+const Organizer = lazy(() => import("./pages/Organizer"));
 const SuperAdminLogin = lazy(() => import("./pages/SuperAdminLogin"));
 
 const queryClient = new QueryClient();
@@ -120,6 +121,15 @@ const App = () => (
                         </ProtectedRoute>
                       }
                     />
+                    <Route
+                      path="/organisateur"
+                      element={
+                        <ProtectedRoute requiredRole="organisateur">
+                          <Organizer />
+                        </ProtectedRoute>
+                      }
+                    />
+                       
 
                     {/* Protected MySmash App Routes */}
                     <Route element={<DashboardLayout />}>
