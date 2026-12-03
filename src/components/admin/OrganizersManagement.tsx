@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, Ban, CheckCircle2, Coins, KeyRound, Loader2, MapPin, Minus, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2, UserPlus, Video } from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle2, Coins, KeyRound, Loader2, MapPin, Minus, Pencil, Plus, RefreshCw, Search, Trash2, UserPlus, Video } from 'lucide-react';
 import { organizerAdminService, type AdminOrganizer, type AvailableClub, type CreditHistoryItem } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { Switch } from '@/components/ui/switch';
+
 const apiError = (e: unknown, fallback: string) =>
   (e as { response?: { data?: { error?: string } } })?.response?.data?.error ?? fallback;
 
@@ -78,13 +78,11 @@ function CreateOrganizerDialog({ open, onClose, onCreated }: { open: boolean; on
   );
 }
 
-/* ---------------- Attribution des terrains ---------------- */
 /* ---------------- Modifier un organisateur (nom, email, téléphone) ---------------- */
 function EditOrganizerDialog({ organizer, onClose, onSaved }: { organizer: AdminOrganizer | null; onClose: () => void; onSaved: (o: AdminOrganizer) => void }) {
-  const [form, setForm] = useState({ name: '', email: '', phone_number: '', ai_enabled: false });
+  const [form, setForm] = useState({ name: '', email: '', phone_number: '' });
   const [saving, setSaving] = useState(false);
-  useEffect(() => { if (organizer) setForm({ name: organizer.name, email: organizer.email, phone_number: organizer.phone_number ?? '', ai_enabled: !!organizer.ai_enabled }); }, [organizer]);
-  const aiCourts = organizer?.courts.filter((c) => c.has_ai) ?? [];
+  useEffect(() => { if (organizer) setForm({ name: organizer.name, email: organizer.email, phone_number: organizer.phone_number ?? '' }); }, [organizer]);
 
   const submit = async () => {
     if (!organizer) return;
@@ -116,20 +114,6 @@ function EditOrganizerDialog({ organizer, onClose, onSaved }: { organizer: Admin
           <div className="space-y-1.5"><Label htmlFor="e-phone">Téléphone</Label>
             <Input id="e-phone" value={form.phone_number} onChange={(e) => setForm({ ...form, phone_number: e.target.value })} /></div>
 
-          {/* Carte Analyse IA (même principe que le club) */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-purple-500/30 bg-purple-500/5">
-            <div className="space-y-0.5">
-              <Label htmlFor="e-ai" className="text-sm font-medium flex items-center gap-1.5 cursor-pointer text-purple-400">
-                <Sparkles className="w-4 h-4 text-purple-400" />Analyse de match par IA
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                 {aiCourts.length > 0
-                  ? `Les matchs du tournoi seront analysés sur les terrains IA : ${aiCourts.map((c) => c.name).join(', ')}.`
-                  : "Aucun terrain IA attribué : l'activation n'aura d'effet que sur un terrain avec l'IA."}
-              </p>
-            </div>
-            <Switch id="e-ai" checked={form.ai_enabled} onCheckedChange={(v) => setForm({ ...form, ai_enabled: v })} />
-          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Annuler</Button>
@@ -509,12 +493,6 @@ export default function OrganizersManagement() {
                       <p className="font-medium">{o.name}</p>
                       <p className="text-xs text-muted-foreground">{o.email}</p>
                       <p className="text-xs text-muted-foreground">Créé le {fmtDate(o.created_at)}</p>
-                      {o.ai_enabled && (
-                        <Badge variant="outline" className="mt-1 border-purple-500/40 text-purple-400 text-[10px] gap-1 px-1.5 py-0">
-                          <Sparkles className="w-2.5 h-2.5" />IA activée
-                        </Badge>
-                      )}
-                    
                     </TableCell>
                     <TableCell>
                       {o.status === 'suspended'
