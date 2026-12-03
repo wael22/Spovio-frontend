@@ -16,6 +16,7 @@ import ErrorButton from "@/components/ErrorButton";
 
 // Landing pages — lazy loaded
 const Index = lazy(() => import("./pages/Index"));
+const MatchLivePublic = lazy(() => import("./pages/MatchLivePublic"));
 const AIFeatures = lazy(() => import("./pages/AIFeatures"));
 const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 const About = lazy(() => import("./pages/About"));
@@ -81,6 +82,7 @@ const App = () => (
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/c/:qrCode" element={<CourtRedirect />} />
                     <Route path="/s/:shareToken" element={<ShareRedirect />} />
+                    <Route path="/match-live/:token" element={<MatchLivePublic />} />
 
                     {/* Authentication */}
                     <Route
