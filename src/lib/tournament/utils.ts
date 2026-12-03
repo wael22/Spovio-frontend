@@ -61,9 +61,8 @@ export function occupiedUntil(m: Match) {
     if (end > 24 * 60) end = begin > m.start ? end - 24 * 60 : 24 * 60
     return end
   }
-  return m.start + Math.max(m.duration, RESERVED_MIN)}
-/** Durée réservée pour un match à venir ou en cours : 90 min + 30 min de prolongation possible (même valeur que le backend) */
-export const RESERVED_MIN = 120
+  return m.start + Math.max(m.duration, m.recPlannedMinutes ?? 0)
+}
 export function isCourtFree(matches: Match[], date: string, court: string, start: number, duration: number, excludeId?: string) {
   return !matches.some((m) => m.id !== excludeId && m.date === date && m.court === court
     && m.start < start + duration && start < occupiedUntil(m))
