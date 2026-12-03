@@ -7,7 +7,7 @@ export const STATUS_STYLES: Record<MatchStatus, { card: CSSProperties; label: st
   done:     { card: { borderColor: "#22C55E", background: "rgba(34,197,94,.07)" }, label: "Terminé" },
   live:     { card: { borderColor: "#8B5CF6", background: "rgba(139,92,246,.09)", boxShadow: "0 0 0 1px rgba(139,92,246,.25), 0 0 24px rgba(139,92,246,.35)" }, label: "En cours" },
   ready:    { card: { borderColor: "#F59E0B", background: "rgba(245,158,11,.07)" }, label: "Prêt à lancer" },
-  upcoming: { card: { borderColor: "#475569", background: "#111A2B" }, label: "À venir" },
+  upcoming: { card: { borderColor: "#475569", background: "hsl(var(--ms-card))" }, label: "À venir" },
 }
 export const TEAM_COLORS = { A: "#22D3EE", B: "#F59E0B" } as const
 
