@@ -13,7 +13,12 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_STAGING_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_STAGING_PROJECT_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout commit
+        run: |
+          git init
+          git remote add origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          git fetch --depth=1 origin ${{ github.sha }}
+          git checkout FETCH_HEAD
       - run: npm install --global vercel@latest
       - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_STAGING_TOKEN }}
       - run: vercel build --prod --token=${{ secrets.VERCEL_STAGING_TOKEN }}
