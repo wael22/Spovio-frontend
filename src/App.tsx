@@ -16,6 +16,7 @@ import ErrorButton from "@/components/ErrorButton";
 
 // Landing pages — lazy loaded
 const Index = lazy(() => import("./pages/Index"));
+const MatchLivePublic = lazy(() => import("./pages/MatchLivePublic"));
 const AIFeatures = lazy(() => import("./pages/AIFeatures"));
 const HowItWorks = lazy(() => import("./pages/HowItWorks"));
 const About = lazy(() => import("./pages/About"));
@@ -32,8 +33,6 @@ const EmailVerification = lazy(() => import("./pages/EmailVerification"));
 const GoogleAuthCallback = lazy(() => import("./pages/GoogleAuthCallback"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const PlayerInterest = lazy(() => import("./pages/PlayerInterest"));
-const InterestDashboard = lazy(() => import("./pages/InterestDashboard"));
 
 // Protected MySmash App pages — lazy loaded
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -47,6 +46,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 // Admin & Club pages — lazy loaded
 const Admin = lazy(() => import("./pages/Admin"));
 const Club = lazy(() => import("./pages/Club"));
+const Organizer = lazy(() => import("./pages/Organizer"));
 const SuperAdminLogin = lazy(() => import("./pages/SuperAdminLogin"));
 
 const queryClient = new QueryClient();
@@ -82,6 +82,7 @@ const App = () => (
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/c/:qrCode" element={<CourtRedirect />} />
                     <Route path="/s/:shareToken" element={<ShareRedirect />} />
+                    <Route path="/match-live/:token" element={<MatchLivePublic />} />
 
                     {/* Authentication */}
                     <Route
@@ -104,8 +105,6 @@ const App = () => (
                     />
                     <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/super-secret-login" element={<SuperAdminLogin />} />
-                    <Route path="/player-interest" element={<PlayerInterest />} />
-                    <Route path="/interest-dashboard" element={<InterestDashboard />} />
 
                     {/* Protected Admin & Club Routes */}
                     <Route
@@ -124,6 +123,15 @@ const App = () => (
                         </ProtectedRoute>
                       }
                     />
+                    <Route
+                      path="/organisateur"
+                      element={
+                        <ProtectedRoute requiredRole="organisateur">
+                          <Organizer />
+                        </ProtectedRoute>
+                      }
+                    />
+                       
 
                     {/* Protected MySmash App Routes */}
                     <Route element={<DashboardLayout />}>
