@@ -36,7 +36,7 @@ export function ShareVideoModal({
     const isFrench = i18n.language?.startsWith('fr');
     const { toast } = useToast();
 
-    const [activeTab, setActiveTab] = useState<ShareTab>("link");
+    const [activeTab, setActiveTab] = useState<ShareTab>("email");
 
     // Email share state
     const [email, setEmail] = useState("");
@@ -86,7 +86,6 @@ export function ShareVideoModal({
             setMessage("");
             setCopied(false);
             setCurrentShares([]);
-             setActiveTab("link");
             return;
         }
 
@@ -225,9 +224,8 @@ export function ShareVideoModal({
     };
 
     const tabs: { key: ShareTab; label: string; icon: typeof Mail }[] = [
-        
-        { key: "link", label: isFrench ? "Lien & QR Code" : "Link & QR Code", icon: QrCode },
         { key: "email", label: isFrench ? "Email" : "Email", icon: Mail },
+        { key: "link", label: isFrench ? "Lien & QR Code" : "Link & QR Code", icon: QrCode },
     ];
 
     return (

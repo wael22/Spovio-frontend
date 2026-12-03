@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth';
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
-    requiredRole?: 'player' | 'club' | 'super_admin' | 'organisateur' | ('player' | 'club' | 'super_admin' | 'organisateur')[];
+    requiredRole?: 'player' | 'club' | 'super_admin' | ('player' | 'club' | 'super_admin')[];
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRole }) => {
@@ -40,8 +40,6 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRole 
                     return <Navigate to="/club" replace />;
                 case 'super_admin':
                     return <Navigate to="/admin" replace />;
-                case 'organisateur':
-                    return <Navigate to="/organisateur" replace />;
                 default:
                     return <Navigate to="/auth" replace />;
             }

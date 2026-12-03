@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import OrganizersManagement from './OrganizersManagement';
 import { adminService } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -249,7 +248,6 @@ const AdminDashboard: React.FC = () => {
                         <TabsTrigger value="overview">Vue d'Ensemble</TabsTrigger>
                         <TabsTrigger value="users">Utilisateurs</TabsTrigger>
                         <TabsTrigger value="clubs">Clubs</TabsTrigger>
-                        <TabsTrigger value="organizers">Organisateurs</TabsTrigger>
                         <TabsTrigger value="videos">Vidéos</TabsTrigger>
                         <TabsTrigger value="history">
                             <span className="inline-flex items-center gap-1">
@@ -297,10 +295,6 @@ const AdminDashboard: React.FC = () => {
                         <ClubManagement onStatsUpdate={loadStats} />
                     </TabsContent>
 
-                    <TabsContent value="organizers" className="mt-6">
-                        <OrganizersManagement />
-                    </TabsContent>
-                    
                     <TabsContent value="videos" className="mt-6">
                         <VideoManagement onStatsUpdate={loadStats} />
                     </TabsContent>

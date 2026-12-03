@@ -146,8 +146,6 @@ const Auth = () => {
               dest = "/admin";
             } else if (role === 'club_admin' || role === 'club') {
               dest = "/club";
-            } else if (role === 'organisateur') {
-              dest = "/organisateur";
             }
             window.location.href = dest;
           }
@@ -207,8 +205,6 @@ const Auth = () => {
           navigate("/admin");
         } else if (role === 'club_admin') {
           navigate("/club");
-        } else if (role === 'organisateur') {
-          navigate("/organisateur");
         } else if (courtQr) {
           navigate(`/dashboard?court_qr=${encodeURIComponent(courtQr)}`);
         } else {

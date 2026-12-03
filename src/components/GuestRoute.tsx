@@ -28,8 +28,6 @@ const GuestRoute: React.FC<GuestRouteProps> = ({ children }) => {
         switch (user.role) {
             case 'super_admin':
                 return <Navigate to="/admin" replace />;
-            case 'organisateur':
-                return <Navigate to="/organisateur" replace />;
             case 'club':
             case 'club_admin':
                 return <Navigate to="/club" replace />;

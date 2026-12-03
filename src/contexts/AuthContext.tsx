@@ -6,7 +6,7 @@ interface User {
     id: string;
     email: string;
     name: string;
-    role: 'player' | 'club' | 'super_admin' | 'organisateur';
+    role: 'player' | 'club' | 'super_admin';
     credits?: number;
     credits_balance?: number;  // Backend uses this field
     club_id?: string;
