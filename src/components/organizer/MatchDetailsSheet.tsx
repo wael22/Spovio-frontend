@@ -161,11 +161,12 @@ function LaunchButton({ match, actions, config, label = "Lancer l'enregistrement
   </button>)
 }
 
-/* ---------- Aperçu en direct : dernière image de la vidéo en cours (rafraîchie toutes les 3 s) ---------- */
-function LivePreview({ matchId, elapsed }: { matchId: string; elapsed: string }) {
+/* ---------- Direct : flux vidéo du terrain (MediaMTX) ; sinon dernière image rafraîchie toutes les 3 s ---------- */
+export function LivePreview({ matchId, elapsed, liveUrl }: { matchId: string; elapsed: string; liveUrl?: string | null }) {
   const [src, setSrc] = useState<string | null>(null)
   const [fails, setFails] = useState(0)
   useEffect(() => {
+    if (liveUrl) return                       // vrai flux disponible : pas d'appel vers Lightsail
     let alive = true
     const tick = async () => {
       try {
@@ -182,21 +183,22 @@ function LivePreview({ matchId, elapsed }: { matchId: string; elapsed: string })
     tick()
     const t = setInterval(tick, 3000)
     return () => { alive = false; clearInterval(t); setSrc((prev) => { if (prev) URL.revokeObjectURL(prev); return null }) }
-  }, [matchId])
+  }, [matchId, liveUrl])
 
   return (<div className="relative aspect-video w-full overflow-hidden rounded-[12px] bg-black ring-1 ring-ms-red/40">
-    {src && fails < 3 ? <img src={src} alt="" onError={() => setFails(3)} className="size-full object-cover" /> : (
+    {liveUrl ? <iframe src={liveUrl} title="Direct" allow="autoplay; fullscreen" allowFullScreen className="size-full border-none" />
+      : src && fails < 3 ? <img src={src} alt="" onError={() => setFails(3)} className="size-full object-cover" /> : (
       <div className="flex size-full flex-col items-center justify-center gap-2 text-center">
         {fails < 3 ? <Loader2 className="size-6 animate-spin text-ms-muted" /> : <Video className="size-6 text-ms-muted" />}
         <p className="text-xs font-semibold text-ms-sub">{fails < 3 ? "Connexion à la caméra…" : "Aperçu indisponible"}</p>
         {fails >= 3 && <p className="px-4 text-[11px] text-ms-muted">L'enregistrement continue normalement. La vidéo sera dans Replays après l'arrêt.</p>}
       </div>
     )}
-    <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-ms-red/90 px-2 py-0.5 text-[10px] font-bold tracking-[0.14em] text-white">
+    <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-ms-red/90 px-2 py-0.5 text-[10px] font-bold tracking-[0.14em] text-white">
       <span className="size-1.5 animate-pulse rounded-full bg-white" />REC
     </span>
-    <span className="absolute right-2.5 top-2.5 rounded-full bg-black/65 px-2 py-0.5 font-mono text-[12px] font-bold tabular-nums text-white">{elapsed}</span>
-    {src && fails < 3 && <span className="absolute bottom-2 left-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white/80">Direct · image toutes les 3 s</span>}
+    <span className="pointer-events-none absolute right-2.5 top-2.5 rounded-full bg-black/65 px-2 py-0.5 font-mono text-[12px] font-bold tabular-nums text-white">{elapsed}</span>
+    {!liveUrl && src && fails < 3 && <span className="absolute bottom-2 left-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white/80">Direct · image toutes les 3 s</span>}
   </div>)
 }
 
@@ -236,8 +238,7 @@ function SwitchCourtPanel({ match, onSwitch, disabled }: { match: Match; onSwitc
   </div>)
 }
 
-/* ---------- Enregistrement en cours : aperçu + chrono + fin prévue + prolongation (auto) + arrêt ---------- */
-const MANUAL_WARN_MIN = 10                    // manuel : alerte avant l'arrêt de sécurité (plafond)
+/* ---------- Enregistrement en cours : aperçu + chrono + fin prévue + prolongation (manuel et auto) + arrêt ---------- */
 const EXTEND_CHOICES = [5, 10, 15, 20, 30]    // options de prolongation (minutes)
 function RecordingLive({ match, actions, config }: { match: Match; actions: RecordingActions; config: RecordingConfig }) {
   const now = useNow(true)
@@ -246,11 +247,11 @@ function RecordingLive({ match, actions, config }: { match: Match; actions: Reco
   const manual = match.launchMode === "manual"
   const startedAt = match.recStartedAt ?? now
   const elapsed = now - startedAt
-  // manuel : seul l'organisateur arrête (filet de sécurité = plafond) ; auto : arrêt à la fin du match
-  const limitMin = manual ? config.maxMinutes : match.duration
-  const remainingMin = Math.ceil((limitMin * 60_000 - elapsed) / 60_000)
-  const warn = remainingMin <= (manual ? MANUAL_WARN_MIN : WARN_BEFORE_MIN)
-  const capLeft = Math.max(0, config.maxMinutes - match.duration)          // minutes encore ajoutables (plafond total)
+  // manuel et auto : arrêt automatique à la fin du match (90 min + prolongations) ; en manuel on peut aussi arrêter avant
+  const plannedMin = match.recPlannedMinutes ?? match.duration
+  const remainingMin = Math.ceil((plannedMin * 60_000 - elapsed) / 60_000)
+  const warn = remainingMin <= WARN_BEFORE_MIN
+  const capLeft = Math.max(0, config.maxMinutes - plannedMin)              // minutes encore ajoutables (plafond total)
   const choices = EXTEND_CHOICES.filter((m) => m <= config.extendStep)
   const run = async (kind: "stop" | "extend", fn: () => Promise<void>) => { setBusy(kind); try { await fn() } finally { setBusy(null) } }
   const extend = (m: number) => run("extend", () => actions.extend(match.id, m))
@@ -271,23 +272,13 @@ function RecordingLive({ match, actions, config }: { match: Match; actions: Reco
   }, [warn])
 
   return (<div className="ms-in min-w-0 space-y-3">
-    <LivePreview matchId={match.id} elapsed={fmtElapsed(elapsed)} />
+    <LivePreview matchId={match.id} elapsed={fmtElapsed(elapsed)} liveUrl={match.liveUrl} />
 
-    {manual ? (warn ? (
-      <div ref={alertRef} className={cn("ms-in space-y-1 rounded-[12px] bg-ms-amber/10 p-3 ring-1 ring-ms-amber/40", flash && "animate-pulse ring-2")}>
-        <p className="flex items-center gap-2 text-sm font-bold text-[#FBBF24]">
-          <Timer className="size-4 animate-pulse" />
-          {remainingMin > 0 ? `Arrêt de sécurité dans ${remainingMin} min (durée maximale ${config.maxMinutes} min)` : "Fin de l'enregistrement en cours…"}
-        </p>
-        <p className="text-xs text-ms-sub">Si le match continue, relancez un nouvel enregistrement après l'arrêt.</p>
-      </div>
-    ) : (
-      <p className="flex items-center gap-1.5 text-xs text-ms-sub"><Hand className="size-3.5 shrink-0" />{`Mode manuel : arrêtez l'enregistrement à la fin du match · arrêt de sécurité à ${config.maxMinutes} min`}</p>
-    )) : warn ? (
+    {warn ? (
       <div ref={alertRef} className={cn("ms-in space-y-2 rounded-[12px] bg-ms-amber/10 p-3 ring-1 ring-ms-amber/40", flash && "ring-2 ring-ms-amber")}>
         <p className="flex items-center gap-2 text-sm font-bold text-[#FBBF24]">
           <Timer className="size-4 animate-pulse" />
-          {remainingMin > 0 ? `L'enregistrement se termine dans ${remainingMin} min` : "Fin de l'enregistrement en cours…"}
+          {remainingMin > 0 ? (manual ? `Arrêt automatique dans ${remainingMin} min si personne ne l'arrête` : `L'enregistrement se termine dans ${remainingMin} min`) : "Fin de l'enregistrement en cours…"}
         </p>
         <p className="text-xs text-ms-sub">{capLeft > 0 ? `Le match continue ? Prolongez sans couper la vidéo · encore ${capLeft} min possibles (max ${config.maxMinutes} min)` : `Durée maximale atteinte (${config.maxMinutes} min)`}</p>
         {capLeft > 0 && (<div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
@@ -299,7 +290,10 @@ function RecordingLive({ match, actions, config }: { match: Match; actions: Reco
         </div>)}
       </div>
     ) : (
-      <p className="flex items-center gap-1.5 text-xs text-ms-sub"><Clock className="size-3.5 shrink-0" />{`Fin prévue dans ${fmtMin(Math.max(0, remainingMin))} · prolongation proposée ${WARN_BEFORE_MIN} min avant la fin`}</p>
+      <p className="flex items-center gap-1.5 text-xs text-ms-sub">{manual ? <Hand className="size-3.5 shrink-0" /> : <Clock className="size-3.5 shrink-0" />}
+        {manual ? `Mode manuel : arrêtez quand vous voulez · sinon arrêt automatique dans ${fmtMin(Math.max(0, remainingMin))} · prolongation proposée ${WARN_BEFORE_MIN} min avant`
+          : `Fin prévue dans ${fmtMin(Math.max(0, remainingMin))} · prolongation proposée ${WARN_BEFORE_MIN} min avant la fin`}
+      </p>
     )}
 
     <SwitchCourtPanel match={match} disabled={busy !== null} onSwitch={(courtId) => actions.switchCourt(match.id, courtId)} />

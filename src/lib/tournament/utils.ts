@@ -55,12 +55,28 @@ export const overlaps = (aS: number, aD: number, bS: number, bD: number) => aS <
  *  sinon => début + durée prévue (prolongations comprises). Un match annulé n'est pas dans la liste. */
 export function occupiedUntil(m: Match) {
   if (m.status === "done") {
-    return m.recElapsedMs ? (m.recordingStart ?? m.start) + Math.ceil(m.recElapsedMs / 60_000) : m.start
+    if (!m.recElapsedMs) return m.start
+    const begin = m.recordingStart ?? m.start
+    let end = begin + Math.ceil(m.recElapsedMs / 60_000)
+    if (end > 24 * 60) end = begin > m.start ? end - 24 * 60 : 24 * 60
+    return end
   }
-  return m.start + m.duration
-}
+  return m.start + Math.max(m.duration, RESERVED_MIN)}
+/** Durée réservée pour un match à venir ou en cours : 90 min + 30 min de prolongation possible (même valeur que le backend) */
+export const RESERVED_MIN = 120
 export function isCourtFree(matches: Match[], date: string, court: string, start: number, duration: number, excludeId?: string) {
   return !matches.some((m) => m.id !== excludeId && m.date === date && m.court === court
     && m.start < start + duration && start < occupiedUntil(m))
 }
 export const sortByStart = (a: Match, b: Match) => a.start - b.start || a.court.localeCompare(b.court)
+/** Position d'un match dans le planning : un match terminé est affiché sur l'heure RÉELLE jouée
+ *  (lancement -> fin de l'enregistrement) ; sinon sur son créneau prévu (début -> début + durée). */
+// export function timelineSpan(m: Match): { begin: number; end: number; played: boolean } {
+//   if (m.status === "done" && m.recElapsedMs) {
+//     const end = occupiedUntil(m)
+//     let begin = m.recordingStart ?? m.start
+//     if (begin > end) begin = Math.max(DAY_START, end - Math.ceil(m.recElapsedMs / 60_000))   // lancé la veille
+//     return { begin, end: Math.max(end, begin + 1), played: true }
+//   }
+//   return { begin: m.start, end: m.start + m.duration, played: false }
+// }

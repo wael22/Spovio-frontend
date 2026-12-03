@@ -23,7 +23,7 @@ function RecordingEndToast({ match, remaining, manual, maxMinutes }: { match: Ma
       <div className="flex items-center gap-2">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ms-amber/15 ring-1 ring-ms-amber/40"><Timer className="size-4 animate-pulse text-[#FBBF24]" /></span>
         <div className="min-w-0">
-          <p className="text-[13px] font-bold text-[#FBBF24]">{manual ? `Arrêt de sécurité dans ${remaining} min` : `Fin d'enregistrement dans ${remaining} min`}</p>
+          <p className="text-[13px] font-bold text-[#FBBF24]">{manual ? `Arrêt automatique dans ${remaining} min` : `Fin d'enregistrement dans ${remaining} min`}</p>
           <p className="truncate text-sm font-semibold">{`${team(match.teamA)} vs ${team(match.teamB)}`}</p>
         </div>
       </div>
@@ -231,12 +231,12 @@ export default function PlanningBoard() {
       for (const m of matches) {
         if (m.recording !== "on" || !m.recStartedAt) { notified.current.delete(m.id); continue; }
         const manual = m.launchMode === "manual";
-        const remaining = Math.ceil(((manual ? recConfig.maxMinutes : m.duration) * 60_000 - (now - m.recStartedAt)) / 60_000);
-        if (remaining > (manual ? 10 : 20)) { notified.current.delete(m.id); continue; }
+        const remaining = Math.ceil(((m.recPlannedMinutes ?? m.duration) * 60_000 - (now - m.recStartedAt)) / 60_000);
+        if (remaining > 20) { notified.current.delete(m.id); continue; }
         if (remaining <= 0 || notified.current.has(m.id)) continue;
         notified.current.add(m.id);
         toast.custom(() => <RecordingEndToast match={m} remaining={remaining} manual={manual} maxMinutes={recConfig.maxMinutes} />,
-          { id: `rec-end-${m.id}`, duration: 30_000, position: "top-center" });
+          { id: `rec-end-${m.id}`, duration: 3_000, position: "top-right" });
       }
     };
     check();

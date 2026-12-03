@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Hls from "hls.js"
 import {
   AlertTriangle, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Download, Film, Loader2, MapPin, MoreVertical,
-  Pencil, Play, Plus, QrCode, RefreshCw, Search, Send, Share2, Sparkles, Trash2, Video, X, Zap,
+  Pencil, Play, Plus, QrCode, Radio, RefreshCw, Search, Send, Share2, Sparkles, Trash2, Video, X, Zap,
 } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
@@ -16,6 +16,8 @@ import type { Player, SetScore, Team } from "@/lib/tournament/types"
 import { fmtDayShort, fmtTime, fullName } from "@/lib/tournament/utils"
 import { Avatar, GradientButton } from "./shared"
 import { toISODate } from "./DayStrip"
+import { LiveShareDialog } from "./LiveShareDialog"
+import { LivePreview } from "./MatchDetailsSheet"
 
 type DateFilter = "all" | "today" | "yesterday" | "week" | "date"
 type ReplayState = "recording" | "processing" | "ready" | "expired" | "none"
@@ -92,12 +94,14 @@ function ReplayCard({ r, onOpen, onShare, onEdit, onDelete }: { r: OrganizerRepl
   const aWins = setsWon(r.sets, 0) > setsWon(r.sets, 1)
   const sentCount = players(r).filter((p) => isServed(r, p)).length
   const canPlay = state === "ready"
-
+  const canShare = state === "ready" || state === "processing" || state === "recording"   // live pendant le match, vidéo ensuite
   return (<div className="group flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-ms-border bg-ms-card transition duration-200 hover:-translate-y-1 hover:border-ms-cyan/50 hover:shadow-[0_14px_34px_-14px_rgba(34,211,238,.4)]">
     {/* vignette */}
     <div className="relative aspect-video w-full overflow-hidden bg-ms-bg">
       <button type="button" onClick={onOpen} className="absolute inset-0 z-0" aria-label="Ouvrir le replay">
-        {thumb && imgOk ? (
+        {state === "recording" && r.liveUrl ? (
+          <iframe src={r.liveUrl} title="Direct" tabIndex={-1} allow="autoplay" className="pointer-events-none size-full border-none" />
+        ) : thumb && imgOk ? (
           <img src={thumb} alt="" loading="lazy" onError={() => setImgOk(false)} className="size-full object-cover transition duration-500 group-hover:scale-105" />
         ) : (
           <span className="flex size-full items-center justify-center bg-[radial-gradient(circle_at_30%_20%,rgba(34,211,238,.18),transparent_60%),radial-gradient(circle_at_80%_90%,rgba(245,158,11,.14),transparent_55%)]">
@@ -123,7 +127,7 @@ function ReplayCard({ r, onOpen, onShare, onEdit, onDelete }: { r: OrganizerRepl
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48 border-ms-border bg-ms-card text-ms-text">
           <DropdownMenuItem disabled={!canPlay} onClick={onOpen}><Play className="mr-2 size-4" />Lire</DropdownMenuItem>
-          <DropdownMenuItem disabled={!canPlay} onClick={onShare}><Share2 className="mr-2 size-4" />Partager</DropdownMenuItem>
+          <DropdownMenuItem disabled={!canShare} onClick={onShare}><Share2 className="mr-2 size-4" />Partager</DropdownMenuItem>
           <DropdownMenuSeparator className="bg-ms-border" />
           <DropdownMenuItem disabled={!canPlay || !main} onClick={() => main && downloadVideo(main, `${r.teamA.name}_vs_${r.teamB.name}`)}><Download className="mr-2 size-4" />Télécharger</DropdownMenuItem>
           <DropdownMenuItem disabled={state === "recording"} onClick={onEdit}><Pencil className="mr-2 size-4" />Modifier</DropdownMenuItem>
@@ -202,8 +206,11 @@ function SendToPlayers({ r, meta }: { r: OrganizerReplay; meta: Meta }) {
     )}
     <div className="space-y-1.5">
       {list.map((p, i) => {
-        const served = isServed(r, p)
-        const failed = deliveryOf(r, p)?.status === "error"
+        const entry = deliveryOf(r, p)
+        const mailFailed = entry?.mail === "failed"
+        const served = isServed(r, p) && !mailFailed
+        const failed = entry?.status === "error" || mailFailed
+        const retrying = failed && (entry?.tries ?? 1) < 3
         return (<div key={p.id} className="flex min-w-0 items-center gap-2.5 rounded-[12px] border border-ms-border bg-ms-bg px-2.5 py-2">
           <Avatar player={p} side={i < 2 ? "A" : "B"} size={28} />
           <div className="min-w-0 flex-1">
@@ -213,7 +220,7 @@ function SendToPlayers({ r, meta }: { r: OrganizerReplay; meta: Meta }) {
           {served ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#22C55E]/15 px-2 py-1 text-[11px] font-bold text-[#4ADE80]"><Check className="size-3" />Reçue</span>
           ) : failed ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ms-red/15 px-2 py-1 text-[11px] font-bold text-ms-red"><AlertTriangle className="size-3" />Erreur</span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ms-red/15 px-2 py-1 text-[11px] font-bold text-ms-red"><AlertTriangle className="size-3" />{retrying ? "Nouvel essai…" : "Échec email"}</span>
           ) : (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ms-card px-2 py-1 text-[11px] font-bold text-ms-muted ring-1 ring-ms-border"><Clock className="size-3" />En attente</span>
           )}
@@ -224,19 +231,20 @@ function SendToPlayers({ r, meta }: { r: OrganizerReplay; meta: Meta }) {
 }
 
 /* ---------- fiche replay ---------- */
-function ReplayView({ r, meta, onShareLink }: { r: OrganizerReplay; meta: Meta; onShareLink: (v: ReplayVideo) => void }) {
+function ReplayView({ r, meta, onUpdated, onShareLink, onShareLive }: { r: OrganizerReplay; meta: Meta; onUpdated: (r: OrganizerReplay) => void; onShareLink: (v: ReplayVideo) => void; onShareLive: () => void }) {
+  const recording = replayState(r) === "recording"
   const [angle, setAngle] = useState(0)
   const video = r.videos[angle] ?? r.videos[0]
   const aWins = setsWon(r.sets, 0) > setsWon(r.sets, 1)
-    const multiPart = new Set(r.videos.map((v) => v.part ?? 1)).size > 1      // match déplacé sur un autre terrain
+  const multiPart = new Set(r.videos.map((v) => v.part ?? 1)).size > 1      // match déplacé sur un autre terrain
   const ready = !!video && isReady(video)
+  const canShare = ready || (!!video && isProcessing(video))
   const [aiOpen, setAiOpen] = useState(false)
   const ai = video?.ai_analytics_requested ? (video.ai_status && video.ai_status !== "none" ? video.ai_status : "pending") : null
   const btn = "inline-flex h-10 items-center gap-2 rounded-[11px] border border-ms-border bg-ms-bg px-3.5 text-[13px] font-semibold text-ms-text transition hover:border-ms-cyan/50 hover:text-ms-cyan disabled:pointer-events-none disabled:opacity-40"
 
   return (<div className="min-w-0">
-    {/* en-tête */}
-      {/* en-tête : titre sur toute la largeur, puis onglets (défilables) + actions */}
+    {/* en-tête : titre sur toute la largeur, puis onglets (défilables) + actions */}
     <div className="space-y-3 border-b border-ms-border px-5 py-4 pr-12">
       <div className="min-w-0">
         <DialogTitle className="truncate text-lg font-bold text-ms-text">{`${r.teamA.name} vs ${r.teamB.name}`}</DialogTitle>
@@ -256,7 +264,9 @@ function ReplayView({ r, meta, onShareLink }: { r: OrganizerReplay; meta: Meta; 
           </div>
         )}
         <div className="ml-auto flex shrink-0 gap-2">
-          <button type="button" disabled={!ready} onClick={() => video && onShareLink(video)} className={btn}><QrCode className="size-4" />Lien & QR</button>
+          {recording
+            ? <button type="button" onClick={onShareLive} className={cn(btn, "border-ms-red/40 text-ms-red hover:border-ms-red hover:text-ms-red")}><Radio className="size-4" />Partager le live</button>
+            : <button type="button" disabled={!canShare} onClick={() => video && onShareLink(video)} className={btn}><QrCode className="size-4" />Lien & QR</button>}
           <button type="button" disabled={!ready} onClick={() => video && downloadVideo(video, `${r.teamA.name}_vs_${r.teamB.name}`)} className={btn}>
             <Download className="size-4" />{r.videos.length > 1 ? `Télécharger cam ${video?.camera_index ?? angle + 1}` : "Télécharger"}
           </button>
@@ -267,7 +277,7 @@ function ReplayView({ r, meta, onShareLink }: { r: OrganizerReplay; meta: Meta; 
     <div className="grid min-w-0 gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-4">
         <div className="overflow-hidden rounded-[16px] border border-ms-border bg-black">
-          {video ? <ReplayPlayer key={video.id} video={video} /> : (
+          {recording ? <ReplayLive r={r} /> : video ? <ReplayPlayer key={video.id} video={video} /> : (
             <div className="flex aspect-video items-center justify-center bg-ms-bg text-sm text-ms-sub">Vidéo en préparation…</div>
           )}
         </div>
@@ -309,6 +319,16 @@ function ReplayView({ r, meta, onShareLink }: { r: OrganizerReplay; meta: Meta; 
       </div>
     </div>
   </div>)
+}
+
+/** Direct du match dans Replays (flux du terrain, sinon image toutes les 3 s). */
+function ReplayLive({ r }: { r: OrganizerReplay }) {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  const s = r.recStartedAt ? Math.max(0, Math.floor((now - r.recStartedAt) / 1000)) : 0
+  const p = (n: number) => String(n).padStart(2, "0")
+  const elapsed = Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}` : `${p(Math.floor(s / 60))}:${p(s % 60)}`
+  return <LivePreview matchId={r.id} elapsed={elapsed} liveUrl={r.liveUrl} />
 }
 
 /* ---------- modifier (équipes, joueurs, score) ---------- */
@@ -478,6 +498,7 @@ export default function ReplaysBoard() {
   const [page, setPage] = useState(1)
   const [openId, setOpenId] = useState<string | null>(null)
   const [shareVideo, setShareVideo] = useState<{ id: number; title: string } | null>(null)
+  const [liveShare, setLiveShare] = useState<OrganizerReplay | null>(null)
   const [editId, setEditId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [meta, setMeta] = useState<Meta>({ autoSend: true, mailMode: "outbox" })
@@ -527,8 +548,13 @@ export default function ReplaysBoard() {
   const upsert = (next: OrganizerReplay) => setData((d) => ({ ...d, replays: d.replays.map((r) => (r.id === next.id ? { ...r, ...next } : r)) }))
   const removeLocal = (id: string) => { setData((d) => ({ ...d, total: Math.max(0, d.total - 1), replays: d.replays.filter((r) => r.id !== id) })); if (openId === id) setOpenId(null); load(true) }
   const openReplay = data.replays.find((r) => r.id === openId) ?? null
-  const openShare = (r: OrganizerReplay, v?: ReplayVideo) => { const vid = v ?? mainVideo(r); if (vid) setShareVideo({ id: vid.id, title: `${r.teamA.name} vs ${r.teamB.name}` }) }
-
+  const openShare = (r: OrganizerReplay, v?: ReplayVideo) => {
+    if (replayState(r) === "recording") { setLiveShare(r); return }
+    const vid = v ?? mainVideo(r)
+    if (!vid) return
+    if (isProcessing(vid)) toast.info("Vidéo en traitement : elle sera visible dès qu'elle sera prête.", { duration: 3000 })
+    setShareVideo({ id: vid.id, title: `${r.teamA.name} vs ${r.teamB.name}` })
+  }
   const chip = (active: boolean) => cn("h-9 shrink-0 rounded-[10px] px-3 text-[13px] font-semibold transition", active ? "bg-ms-cyan/15 text-ms-cyan ring-1 ring-ms-cyan/50" : "text-ms-sub hover:bg-ms-card hover:text-ms-text")
   const QUICK: { key: DateFilter; label: string }[] = [{ key: "all", label: "Toutes" }, { key: "today", label: "Aujourd'hui" }, { key: "yesterday", label: "Hier" }, { key: "week", label: "7 jours" }]
 
@@ -550,7 +576,8 @@ export default function ReplaysBoard() {
         <label className={cn(chip(filter === "date"), "flex cursor-pointer items-center gap-2")}>
           <CalendarDays className="size-4" />
           <input type="date" value={pickedDate} max={today} onChange={(e) => { setPickedDate(e.target.value); setFilter(e.target.value ? "date" : "all") }}
-            className="w-[120px] cursor-pointer bg-transparent text-[13px] font-semibold outline-none" />
+            onClick={(e) => { try { (e.currentTarget as HTMLInputElement).showPicker?.() } catch { /* navigateur sans showPicker */ } }}
+            className="w-[130px] cursor-pointer bg-transparent text-[13px] font-semibold outline-none [color-scheme:dark]" />
         </label>
         <button type="button" onClick={() => load()} title="Actualiser" className="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-ms-sub transition hover:bg-ms-card hover:text-ms-text">
           <RefreshCw className={cn("size-4", loading && "animate-spin")} />
@@ -578,7 +605,7 @@ export default function ReplaysBoard() {
     {/* fiche replay */}
     <Dialog open={!!openReplay} onOpenChange={(o) => !o && setOpenId(null)}>
       <DialogContent className="ms-scrollbar block max-h-[92vh] w-[calc(100vw-2rem)] max-w-[1100px] overflow-y-auto rounded-[20px] border-ms-border bg-ms-card p-0 text-ms-text sm:max-w-[1100px]">
-        {openReplay && <ReplayView r={openReplay} meta={meta} onShareLink={(v) => openShare(openReplay, v)} />}
+        {openReplay && <ReplayView r={openReplay} meta={meta} onUpdated={upsert} onShareLink={(v) => openShare(openReplay, v)} onShareLive={() => setLiveShare(openReplay)} />}
       </DialogContent>
     </Dialog>
 
@@ -587,5 +614,8 @@ export default function ReplaysBoard() {
 
     {/* partage : lien & QR code (onglet par défaut) + email */}
     <ShareVideoModal open={!!shareVideo} onOpenChange={(o) => !o && setShareVideo(null)} videoId={shareVideo?.id} videoTitle={shareVideo?.title ?? ""} />
+    {/* pendant l'enregistrement : lien du live + emails qui recevront la vidéo */}
+    <LiveShareDialog matchId={liveShare?.id ?? null} title={liveShare ? `${liveShare.teamA.name} vs ${liveShare.teamB.name}` : ""}
+      recipients={liveShare?.extraRecipients} open={!!liveShare} onOpenChange={(o) => !o && setLiveShare(null)} />
   </div>)
 }

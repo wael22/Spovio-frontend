@@ -49,7 +49,10 @@ export interface Match {
   recStartedAt?: number   // timestamp (ms) du dernier lancement ou de la reprise
   recElapsedMs?: number   // durée déjà enregistrée avant la dernière pause
   parts?: { session_id: string; court_id: number; court: string; part: number; at: string }[]  // parties (changement de terrain)
+    liveUrl?: string | null        // flux direct du terrain (pendant l'enregistrement)
+  extraRecipients?: string[]     // emails en plus des joueurs (reçoivent la vidéo à la fin)
   history: HistoryEntry[]
+    recPlannedMinutes?: number | null   // arrêt automatique prévu pendant l'enregistrement (manuel 120, auto 90, + prolongations)
 }
 
 export type PlanningView = "day" | "week"

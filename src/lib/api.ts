@@ -516,7 +516,7 @@ export const recoveryService = {
     getRequests: () => api.get('/recovery/requests'), // Admin only endpoint, but grouped here for context or can stay in adminService
 };
 
-// 🆕 AI Match Analysis Service (AI Worker)
+//  AI Match Analysis Service (AI Worker)
 export interface AIMatchAnalysis {
     id: number;
     match_id: string;
@@ -599,7 +599,7 @@ export type OrganizerMatchPatch = Partial<{
     history: { time: string; label: string }[]; recording_start: number;
     team_a: OrganizerMatchInput['team_a']; team_b: OrganizerMatchInput['team_b'];
 }>;
-export type OrganizerRecordingConfig = { enabled: boolean; auto: boolean; max_minutes: number; extend_max_step: number; cost: number };
+export type OrganizerRecordingConfig = { enabled: boolean; auto: boolean; max_minutes: number; manual_max_minutes?: number; extend_max_step: number; cost: number };
 type MatchT = import('@/lib/tournament/types').Match;
 
 export type ReplayVideo = {
@@ -609,7 +609,7 @@ export type ReplayVideo = {
     ai_status?: string | null; ai_analytics_requested?: boolean; part?: number; part_court?: string;
 };
     // parties (changement de terrain)};
-export type DeliveryEntry = { status: 'sent' | 'created' | 'error'; user_id?: number; mail?: 'smtp' | 'outbox' | 'failed'; at?: string; error?: string; resent?: boolean };
+export type DeliveryEntry = { status: 'sent' | 'created' | 'error'; user_id?: number; mail?: 'smtp' | 'outbox' | 'failed'; at?: string; error?: string ;tries?: number; resent?: boolean };
 export type OrganizerReplay = MatchT & {
     videos: ReplayVideo[]; sharedWith: string[];
     delivery: Record<string, DeliveryEntry>; deliveryState: 'none' | 'sending' | 'partial' | 'done';
@@ -650,5 +650,13 @@ export const organizerService = {
         api.post<{ replay: OrganizerReplay }>(`/organizer/replays/${id}/resend`, { email }),
     deleteReplay: (id: string | number) =>
         api.delete<{ message: string; deleted_videos: number }>(`/organizer/replays/${id}`),
+        liveLink: (id: string | number) => api.post<{ url: string; token: string; has_stream: boolean }>(`/organizer/matches/${id}/live-link`),
+    addRecipient: (id: string | number, email: string) => api.post<{ match: MatchT }>(`/organizer/matches/${id}/recipients`, { email }),
+    removeRecipient: (id: string | number, email: string) => api.delete<{ match: MatchT }>(`/organizer/matches/${id}/recipients`, { data: { email } }),
+    publicMatchLive: (token: string) => api.get<PublicMatchLive>(`/public/match-live/${token}`),
+};
+export type PublicMatchLive = {
+    state: 'live' | 'starting' | 'upcoming' | 'ended'; team_a: string; team_b: string; court: string;
+    date: string; start: string; phase: string; live_url: string | null; rec_started_at: number | null;
 };
 export default api;
