@@ -7,7 +7,7 @@ import {
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ShareVideoModal } from "@/components/dashboard/ShareVideoModal"
 import { VideoPlayerModal } from "@/components/dashboard/VideoPlayerModal"
 import { getVideoThumbnailUrl, organizerService, type DeliveryEntry, type OrganizerReplay, type ReplayVideo } from "@/lib/api"
@@ -129,7 +129,21 @@ function ReplayCard({ r, onOpen, onShare, onEdit, onDelete }: { r: OrganizerRepl
           <DropdownMenuItem disabled={!canPlay} onClick={onOpen}><Play className="mr-2 size-4" />Lire</DropdownMenuItem>
           <DropdownMenuItem disabled={!canShare} onClick={onShare}><Share2 className="mr-2 size-4" />Partager</DropdownMenuItem>
           <DropdownMenuSeparator className="bg-ms-border" />
-          <DropdownMenuItem disabled={!canPlay || !main} onClick={() => main && downloadVideo(main, `${r.teamA.name}_vs_${r.teamB.name}`)}><Download className="mr-2 size-4" />Télécharger</DropdownMenuItem>
+          {r.videos.length > 1 ? (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger disabled={!canPlay}><Download className="mr-2 size-4" />Télécharger</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {r.videos.map((v, i) => {
+                  const multi = new Set(r.videos.map((x) => x.part ?? 1)).size > 1      // match déplacé sur un autre terrain
+                  const label = `${multi ? `Partie ${v.part ?? 1} · ` : ""}Caméra ${v.camera_index ?? i + 1}`
+                  return (<DropdownMenuItem key={v.id} disabled={!downloadUrl(v)}
+                    onClick={() => downloadVideo(v, `${r.teamA.name}_vs_${r.teamB.name}_${label.replace(/[ ·]+/g, "_")}`)}>{label}</DropdownMenuItem>)
+                })}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ) : (
+            <DropdownMenuItem disabled={!canPlay || !main} onClick={() => main && downloadVideo(main, `${r.teamA.name}_vs_${r.teamB.name}`)}><Download className="mr-2 size-4" />Télécharger</DropdownMenuItem>
+          )}
           <DropdownMenuItem disabled={state === "recording"} onClick={onEdit}><Pencil className="mr-2 size-4" />Modifier</DropdownMenuItem>
           <DropdownMenuSeparator className="bg-ms-border" />
           <DropdownMenuItem disabled={state === "recording"} onClick={onDelete} className="text-ms-red focus:text-ms-red"><Trash2 className="mr-2 size-4" />Supprimer</DropdownMenuItem>
