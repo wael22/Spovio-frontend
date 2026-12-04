@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
 import { Clock, Loader2, MapPin } from "lucide-react"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { organizerService } from "@/lib/api"
 import { fmtDayShort } from "@/lib/tournament/utils"
 
@@ -12,10 +12,26 @@ const fmtElapsed = (ms: number) => {
   return h ? `${h}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${pad(Math.floor(s / 60))}:${pad(s % 60)}`
 }
 
-/** Lives auxquels le joueur est invité : cartes au format vidéo, en tête de la grille de Mes vidéos. */
+function LiveFrame({ m, now, interactive }: { m: LiveMatch; now: number; interactive?: boolean }) {
+  return (<div className="relative aspect-video w-full overflow-hidden bg-black">
+    {m.live_url
+      ? <iframe src={m.live_url} title="Direct" tabIndex={interactive ? 0 : -1} allow="autoplay; fullscreen" allowFullScreen
+          className={interactive ? "size-full border-none" : "pointer-events-none size-full border-none"} />
+      : <div className="flex size-full items-center justify-center gap-2 text-sm text-white/70"><Loader2 className="size-4 animate-spin" />Démarrage du direct…</div>}
+    <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold text-white">
+      <span className="size-1.5 animate-pulse rounded-full bg-white" />{interactive ? "REC" : "Live"}
+    </span>
+    {m.rec_started_at && <span className={interactive
+      ? "pointer-events-none absolute right-3 top-3 rounded-full bg-black/65 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white"
+      : "pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-white"}>
+      {!interactive && <Clock className="size-3" />}{fmtElapsed(now - m.rec_started_at)}</span>}
+  </div>)
+}
+
+/** Lives auxquels le joueur est invité : cartes en tête de Mes vidéos ; au clic, le direct s'ouvre en grand (comme chez l'organisateur). */
 export function LiveMatchesStrip() {
-  const navigate = useNavigate()
   const [matches, setMatches] = useState<LiveMatch[]>([])
+  const [openToken, setOpenToken] = useState<string | null>(null)
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     let alive = true
@@ -27,26 +43,39 @@ export function LiveMatchesStrip() {
     return () => { alive = false; clearInterval(t) }
   }, [])
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+  const open = matches.find((m) => m.token === openToken) || null   // match terminé -> la fenêtre se ferme
   if (!matches.length) return null
 
-  return (<>{matches.map((m) => (
-    <button key={m.token} type="button" onClick={() => navigate(`/match-live/${m.token}`)}
-      className="group overflow-hidden rounded-2xl border border-border/50 bg-card text-left transition hover:border-red-500/60">
-      <div className="relative aspect-video w-full overflow-hidden bg-black">
-        {m.live_url
-          ? <iframe src={m.live_url} title="Direct" tabIndex={-1} allow="autoplay" className="pointer-events-none size-full border-none" />
-          : <div className="flex size-full items-center justify-center gap-2 text-sm text-white/70"><Loader2 className="size-4 animate-spin" />Démarrage du direct…</div>}
-        <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold text-white">
-          <span className="size-1.5 animate-pulse rounded-full bg-white" />Live
-        </span>
-        {m.rec_started_at && <span className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-white"><Clock className="size-3" />{fmtElapsed(now - m.rec_started_at)}</span>}
-      </div>
-      <div className="p-4">
-        <p className="truncate font-semibold">{m.team_a}</p>
-        <p className="truncate font-semibold">{m.team_b}</p>
-        <p className="mt-3 flex items-center gap-1.5 border-t border-border/50 pt-3 text-sm text-muted-foreground">
-          {fmtDayShort(m.date)} · {m.start}<MapPin className="ml-2 size-3.5" />{m.court}
-        </p>
-      </div>
-    </button>))}</>)
+  return (<>
+    {matches.map((m) => (
+      <button key={m.token} type="button" onClick={() => setOpenToken(m.token)}
+        className="group overflow-hidden rounded-2xl border border-border/50 bg-card text-left transition hover:border-red-500/60">
+        <LiveFrame m={m} now={now} />
+        <div className="p-4">
+          <p className="truncate font-semibold">{m.team_a}</p>
+          <p className="truncate font-semibold">{m.team_b}</p>
+          <p className="mt-3 flex items-center gap-1.5 border-t border-border/50 pt-3 text-sm text-muted-foreground">
+            {fmtDayShort(m.date)} · {m.start}<MapPin className="ml-2 size-3.5" />{m.court}
+          </p>
+        </div>
+      </button>))}
+
+    <Dialog open={!!open} onOpenChange={(o) => !o && setOpenToken(null)}>
+      <DialogContent className="max-w-4xl gap-0 overflow-hidden p-0">
+        {open && (<>
+          <div className="border-b border-border/50 px-6 py-5">
+            <DialogTitle className="text-xl font-bold">{open.team_a} <span className="font-normal text-muted-foreground">vs</span> {open.team_b}</DialogTitle>
+            <DialogDescription className="mt-1">{open.court} · {fmtDayShort(open.date)} · {open.start}</DialogDescription>
+          </div>
+          <div className="space-y-4 p-6">
+            <div className="overflow-hidden rounded-2xl border border-border/50"><LiveFrame m={open} now={now} interactive /></div>
+            <div className="space-y-2 rounded-xl border border-border/50 p-4">
+              <p className="font-semibold">{open.team_a}</p>
+              <p className="font-semibold">{open.team_b}</p>
+            </div>
+          </div>
+        </>)}
+      </DialogContent>
+    </Dialog>
+  </>)
 }
