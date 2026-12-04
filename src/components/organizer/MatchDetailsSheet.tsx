@@ -203,14 +203,14 @@ export function LivePreview({ matchId, elapsed, liveUrl }: { matchId: string; el
 }
 
 /* ---------- Changer de terrain pendant le match (la partie en cours est conservée, la suite est gratuite) ---------- */
-function SwitchCourtPanel({ match, onSwitch, disabled }: { match: Match; onSwitch: (courtId: number) => Promise<void>; disabled: boolean }) {
+function SwitchCourtPanel({ match, onSwitch, disabled }: { match: Match; onSwitch: (courtId: number, liveUrl?: string | null) => Promise<void>; disabled: boolean }) {
   const [open, setOpen] = useState(false)
-  const [courts, setCourts] = useState<{ id: number; name: string }[] | null>(null)
+  const [courts, setCourts] = useState<{ id: number; name: string; liveUrl?: string | null }[] | null>(null)
   const [target, setTarget] = useState<number | "">("")
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     if (!open || courts) return
-    organizerService.getMyCourts().then(({ data }) => setCourts(data.courts.filter((c) => c.id !== match.courtId).map((c) => ({ id: c.id, name: c.name }))))
+    organizerService.getMyCourts().then(({ data }) => setCourts(data.courts.filter((c) => c.id !== match.courtId).map((c) => ({ id: c.id, name: c.name, liveUrl: c.liveUrl }))))
       .catch(() => setCourts([]))
   }, [open, courts, match.courtId])
 
@@ -230,7 +230,7 @@ function SwitchCourtPanel({ match, onSwitch, disabled }: { match: Match; onSwitc
     <div className="grid grid-cols-2 gap-2">
       <button type="button" disabled={busy} onClick={() => { setOpen(false); setTarget("") }}
         className="h-10 rounded-[10px] border border-ms-border text-sm font-semibold text-ms-text hover:bg-ms-bg">Annuler</button>
-      <button type="button" disabled={busy || target === ""} onClick={async () => { setBusy(true); try { await onSwitch(target as number) } finally { setBusy(false); setOpen(false); setTarget("") } }}
+      <button type="button" disabled={busy || target === ""} onClick={async () => { setBusy(true); try { await onSwitch(target as number, courts?.find((c) => c.id === target)?.liveUrl) } finally { setBusy(false); setOpen(false); setTarget("") } }}
         className="flex h-10 items-center justify-center gap-2 rounded-[10px] bg-gradient-to-r from-ms-sky to-ms-cyan text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-40">
         {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowLeftRight className="size-4" />}Déplacer
       </button>
@@ -244,6 +244,7 @@ function RecordingLive({ match, actions, config }: { match: Match; actions: Reco
   const now = useNow(true)
   const [busy, setBusy] = useState<"stop" | "extend" | null>(null)
   const notified = useRef(false)
+  const [pendingLive, setPendingLive] = useState<string | null>(null)   // live du nouveau terrain pendant le changement
   const manual = match.launchMode === "manual"
   const startedAt = match.recStartedAt ?? now
   const elapsed = now - startedAt
@@ -272,7 +273,7 @@ function RecordingLive({ match, actions, config }: { match: Match; actions: Reco
   }, [warn])
 
   return (<div className="ms-in min-w-0 space-y-3">
-    <LivePreview matchId={match.id} elapsed={fmtElapsed(elapsed)} liveUrl={match.liveUrl} />
+    <LivePreview matchId={match.id} elapsed={fmtElapsed(elapsed)} liveUrl={pendingLive ?? match.liveUrl} />
 
     {warn ? (
       <div ref={alertRef} className={cn("ms-in space-y-2 rounded-[12px] bg-ms-amber/10 p-3 ring-1 ring-ms-amber/40", flash && "ring-2 ring-ms-amber")}>
@@ -296,7 +297,7 @@ function RecordingLive({ match, actions, config }: { match: Match; actions: Reco
       </p>
     )}
 
-    <SwitchCourtPanel match={match} disabled={busy !== null} onSwitch={(courtId) => actions.switchCourt(match.id, courtId)} />
+    <SwitchCourtPanel match={match} disabled={busy !== null} onSwitch={(courtId, live) => { setPendingLive(live ?? null); return actions.switchCourt(match.id, courtId).finally(() => setPendingLive(null)) }} />
 
     <button type="button" disabled={busy !== null} onClick={() => run("stop", () => actions.stop(match.id))}
       className="flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-ms-red/15 text-sm font-bold text-ms-red ring-1 ring-ms-red/40 transition hover:bg-ms-red/25 active:scale-[.98] disabled:opacity-50">

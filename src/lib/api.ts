@@ -560,7 +560,7 @@ export const aiAnalysisService = {
 // ---------------------------------------------------------------------------
 // Organisateurs : gestion par le super admin + terrains de l'organisateur
 // ---------------------------------------------------------------------------
-export type OrganizerCourt = { id: number; name: string; club_id: number; club_name: string | null; cameras: number; has_ai?: boolean };
+export type OrganizerCourt = { id: number; name: string; club_id: number; club_name: string | null; cameras: number; has_ai?: boolean; liveUrl?: string | null };
 export type AdminOrganizer = {
     id: number; name: string; email: string; phone_number: string | null;
     status: 'active' | 'suspended' | string; credits_balance: number;
