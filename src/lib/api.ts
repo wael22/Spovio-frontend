@@ -654,8 +654,9 @@ export const organizerService = {
     addRecipient: (id: string | number, email: string) => api.post<{ match: MatchT }>(`/organizer/matches/${id}/recipients`, { email }),
     removeRecipient: (id: string | number, email: string) => api.delete<{ match: MatchT }>(`/organizer/matches/${id}/recipients`, { data: { email } }),
     publicMatchLive: (token: string) => api.get<PublicMatchLive>(`/public/match-live/${token}`),
+    joinMatchLive: (token: string) => api.post<{ joined: boolean }>(`/match-live/${token}/join`),
 };
-export type PublicMatchLive = {
+export type PublicMatchLive = { login_required?: boolean;
     state: 'live' | 'starting' | 'upcoming' | 'ended'; team_a: string; team_b: string; court: string;
     date: string; start: string; phase: string; live_url: string | null; rec_started_at: number | null;
 };

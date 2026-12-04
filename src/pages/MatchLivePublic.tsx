@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { useParams } from "react-router-dom"
+import { useNavigate, useParams } from "react-router-dom"
+import { useAuth } from "@/hooks/useAuth"
 import { CalendarClock, CheckCircle2, Loader2, MapPin, VideoOff } from "lucide-react"
 import { organizerService, type PublicMatchLive } from "@/lib/api"
 
@@ -15,9 +16,23 @@ const MatchLivePublic = () => {
   const [data, setData] = useState<PublicMatchLive | null>(null)
   const [error, setError] = useState("")
   const [now, setNow] = useState(Date.now())
+  const navigate = useNavigate()
+  const { isAuthenticated, loading } = useAuth()
+
+  // connexion obligatoire : on garde le lien, on se connecte (ou on crée un compte), puis on revient ici
+  useEffect(() => {
+    if (!token || loading) return
+    if (!isAuthenticated) {
+      localStorage.setItem("pending_live_token", token)
+      navigate("/auth?mode=login", { replace: true })
+      return
+    }
+    localStorage.removeItem("pending_live_token")
+    organizerService.joinMatchLive(token).catch(() => { /* le live reste visible */ })
+  }, [token, isAuthenticated, loading, navigate])
 
   useEffect(() => {
-    if (!token) return
+    if (!token || loading || !isAuthenticated) return
     let alive = true
     const load = () => organizerService.publicMatchLive(token)
       .then(({ data }) => { if (alive) { setData(data); setError("") } })
@@ -25,7 +40,7 @@ const MatchLivePublic = () => {
     load()
     const t = setInterval(load, 10_000)          // détecte le début et la fin du match
     return () => { alive = false; clearInterval(t) }
-  }, [token])
+  }, [token, loading, isAuthenticated])
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
 

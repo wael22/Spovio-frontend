@@ -213,7 +213,11 @@ function SwitchCourtPanel({ match, onSwitch, disabled }: { match: Match; onSwitc
     organizerService.getMyCourts().then(({ data }) => setCourts(data.courts.filter((c) => c.id !== match.courtId).map((c) => ({ id: c.id, name: c.name, liveUrl: c.liveUrl }))))
       .catch(() => setCourts([]))
   }, [open, courts, match.courtId])
-
+  const switches = Math.max(0, (match.parts?.length || 1) - 1)        // changements de terrain déjà faits
+  if (switches >= 2) return (
+    <p className="flex h-10 w-full items-center justify-center gap-2 rounded-[12px] border border-ms-border bg-ms-bg text-xs font-semibold text-ms-muted">
+      <ArrowLeftRight className="size-4" />Terrain déjà changé 2 fois (maximum atteint)
+    </p>)
   if (!open) return (
     <button type="button" disabled={disabled} onClick={() => setOpen(true)}
       className="flex h-10 w-full items-center justify-center gap-2 rounded-[12px] border border-ms-border bg-ms-bg text-sm font-semibold text-ms-sub transition hover:border-ms-cyan/50 hover:text-ms-cyan disabled:opacity-40">

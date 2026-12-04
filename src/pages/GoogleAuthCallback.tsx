@@ -86,6 +86,13 @@ const GoogleAuthCallback = () => {
                         dest = `/dashboard?court_qr=${encodeURIComponent(courtQr)}`;
                     }
 
+                    // lien de live ouvert avant la connexion : on y retourne
+                    const pendingLive = localStorage.getItem('pending_live_token');
+                    if (pendingLive) {
+                        localStorage.removeItem('pending_live_token');
+                        dest = `/match-live/${pendingLive}`;
+                    }
+
                     // Ensure target is on canonical domain www.spovio.net
                     if (window.location.hostname === 'spovio.net') {
                         dest = `https://www.spovio.net${dest}`;
