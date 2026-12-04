@@ -5,7 +5,7 @@ import { LiveShareDialog } from "@/components/organizer/LiveShareDialog"
 import { organizerService } from "@/lib/api"
 import { fmtDayShort } from "@/lib/tournament/utils"
 
-type LiveMatch = { token: string; team_a: string; team_b: string; court: string; state: string; rec_started_at: number | null; live_url: string | null; date: string; start: string }
+type LiveMatch = { token: string; team_a: string; team_b: string; court: string; state: string; rec_started_at: number | null; live_url: string | null; date: string; start: string; invited?: string[] }
 
 const pad = (n: number) => String(n).padStart(2, "0")
 const fmtElapsed = (ms: number) => {
@@ -86,7 +86,7 @@ export function LiveMatchesStrip() {
       </DialogContent>
     </Dialog>
 
-    <LiveShareDialog liveToken={open?.token ?? null} title={open ? `${open.team_a} vs ${open.team_b}` : ""}
+    <LiveShareDialog liveToken={open?.token ?? null} recipients={open?.invited ?? []} title={open ? `${open.team_a} vs ${open.team_b}` : ""}
       open={shareOpen && !!open} onOpenChange={setShareOpen} />
   </>)
 }
