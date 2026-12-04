@@ -8,6 +8,7 @@ import { getMatchKey, getCleanVideoTitle } from "@/lib/videoUtils";
 import { DashboardNavbar } from "@/components/dashboard/DashboardNavbar";
 import { StatCardModern } from "@/components/dashboard/StatCardModern";
 import { VideoCardModern } from "@/components/dashboard/VideoCardModern";
+import { LiveMatchesStrip } from "@/components/dashboard/LiveMatchesStrip";
 import { ActiveRecordingBanner } from "@/components/dashboard/ActiveRecordingBanner";
 import { StartRecordingModal } from "@/components/dashboard/StartRecordingModal";
 import DirectRecordingModal from "@/components/dashboard/DirectRecordingModal";
@@ -568,6 +569,7 @@ const Dashboard = () => {
             animate="visible"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
           >
+            <LiveMatchesStrip />{/* lives auxquels le joueur est invité : en tête de la grille */}
             {displayVideos.map((video, index) => {
               const matchKey = getMatchKey(video);
               const matchVideos = videos
