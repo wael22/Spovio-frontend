@@ -7,10 +7,13 @@ import { organizerService } from "@/lib/api"
 import { GradientButton } from "./shared"
 const apiError = (err: unknown, fallback: string) =>
   (err as { response?: { data?: { error?: string } } })?.response?.data?.error || fallback
-/** Partager pendant le match : lien public du live (+ QR) et emails qui recevront la vidéo à la fin. */
-export function LiveShareDialog({ matchId, title, recipients, open, onOpenChange }: {
-  matchId: string | null; title: string; recipients?: string[]; open: boolean; onOpenChange: (o: boolean) => void
+/** Partager pendant le match : lien du live (+ QR) et invitations par email.
+ *  Organisateur : matchId (lien créé par l'API, liste modifiable).
+ *  Joueur : liveToken (lien déjà connu, invitations envoyées par /match-live/<token>/invite). */
+export function LiveShareDialog({ matchId, liveToken, title, recipients, open, onOpenChange }: {
+  matchId?: string | null; liveToken?: string | null; title: string; recipients?: string[]; open: boolean; onOpenChange: (o: boolean) => void
 }) {
+  const asPlayer = !!liveToken
   const [url, setUrl] = useState("")
   const [hasStream, setHasStream] = useState(true)
   const [loading, setLoading] = useState(false)
@@ -20,15 +23,17 @@ export function LiveShareDialog({ matchId, title, recipients, open, onOpenChange
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (!open || !matchId) return
-    setList(recipients ?? []); setUrl(""); setCopied(false); setEmail("")
-    setLoading(true)
+    if (!open) return
+    setList(recipients ?? []); setCopied(false); setEmail("")
+    if (asPlayer) { setUrl(`${window.location.origin}/match-live/${liveToken}`); setHasStream(true); return }
+    if (!matchId) return
+    setUrl(""); setLoading(true)
     organizerService.liveLink(matchId)
       .then(({ data }) => { setUrl(data.url); setHasStream(data.has_stream) })
       .catch(() => toast.error("Impossible de créer le lien du live"))
       .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, matchId])
+  }, [open, matchId, liveToken])
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000) }
@@ -36,18 +41,23 @@ export function LiveShareDialog({ matchId, title, recipients, open, onOpenChange
   }
   const add = async () => {
     const e = email.trim().toLowerCase()
-    if (!matchId || !e) return
+    if (!e || (!asPlayer && !matchId)) return
     setBusy(true)
     try {
-      const { data } = await organizerService.addRecipient(matchId, e)
-      setList(data.match.extraRecipients ?? []); setEmail("")
-      toast.success("Ajouté : recevra la vidéo dès qu'elle sera prête")
+      if (asPlayer) {
+        await organizerService.inviteToLive(liveToken as string, e)
+        setList((l) => [...l, e]); setEmail("")
+      } else {
+        const { data } = await organizerService.addRecipient(matchId as string, e)
+        setList(data.match.extraRecipients ?? []); setEmail("")
+      }
+      toast.success("Invitation envoyée", { description: "Lien du live tout de suite, vidéo à la fin du match." })
     } catch (err) {
-      toast.error(apiError(err, "Ajout impossible"))
+      toast.error(apiError(err, "Invitation impossible"))
     } finally { setBusy(false) }
   }
   const remove = async (e: string) => {
-    if (!matchId) return
+    if (asPlayer || !matchId) return
     try {
       const { data } = await organizerService.removeRecipient(matchId, e)
       setList(data.match.extraRecipients ?? [])
@@ -87,14 +97,14 @@ export function LiveShareDialog({ matchId, title, recipients, open, onOpenChange
             placeholder="email@exemple.com"
             className="h-10 min-w-0 flex-1 rounded-[10px] border border-ms-border bg-ms-bg px-3 text-[13px] text-ms-text placeholder:text-ms-muted" />
           <GradientButton disabled={busy || !email.trim()} onClick={add} className="h-10 px-3">
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}Ajouter
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}{asPlayer ? "Inviter" : "Ajouter"}
           </GradientButton>
         </div>
         {list.length > 0 && (<div className="flex flex-wrap gap-1.5">
           {list.map((e) => (
             <span key={e} className="inline-flex items-center gap-1 rounded-full border border-ms-border bg-ms-bg py-1 pl-2.5 pr-1 text-xs">
               {e}
-              <button type="button" aria-label={`Retirer ${e}`} onClick={() => remove(e)} className="rounded-full p-0.5 text-ms-muted hover:text-ms-red"><X className="size-3" /></button>
+              {!asPlayer && <button type="button" aria-label={`Retirer ${e}`} onClick={() => remove(e)} className="rounded-full p-0.5 text-ms-muted hover:text-ms-red"><X className="size-3" /></button>}
             </span>))}
         </div>)}
       </div>

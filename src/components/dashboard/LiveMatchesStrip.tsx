@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
-import { Clock, Loader2, MapPin, Share2 } from "lucide-react"
-import { toast } from "sonner"
+import { Clock, Loader2, MapPin, Radio } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { LiveShareDialog } from "@/components/organizer/LiveShareDialog"
 import { organizerService } from "@/lib/api"
 import { fmtDayShort } from "@/lib/tournament/utils"
 
@@ -13,27 +13,14 @@ const fmtElapsed = (ms: number) => {
   return h ? `${h}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${pad(Math.floor(s / 60))}:${pad(s % 60)}`
 }
 
-/** Partage du live : feuille de partage du téléphone si disponible, sinon copie du lien. */
-async function shareLive(m: LiveMatch) {
-  const url = `${window.location.origin}/match-live/${m.token}`
-  const title = `Live : ${m.team_a} vs ${m.team_b}`
-  try {
-    if (navigator.share) { await navigator.share({ title, text: `${title} (${m.court})`, url }); return }
-    await navigator.clipboard.writeText(url)
-    toast.success("Lien du live copié", { description: "La personne se connecte, puis retrouve le live dans ses vidéos." })
-  } catch (e: any) {
-    if (e?.name !== "AbortError") toast.error("Impossible de partager le lien")
-  }
-}
-
 function LiveFrame({ m, now, interactive }: { m: LiveMatch; now: number; interactive?: boolean }) {
   return (<div className="relative aspect-video w-full overflow-hidden bg-black">
     {m.live_url
       ? <iframe src={m.live_url} title="Direct" tabIndex={interactive ? 0 : -1} allow="autoplay; fullscreen" allowFullScreen
           className={interactive ? "size-full border-none" : "pointer-events-none size-full border-none"} />
       : <div className="flex size-full items-center justify-center gap-2 text-sm text-white/70"><Loader2 className="size-4 animate-spin" />Démarrage du direct…</div>}
-    <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold text-white">
-      <span className="size-1.5 animate-pulse rounded-full bg-white" />{interactive ? "REC" : "Live"}
+    <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-red-500 px-2.5 py-1 text-[11px] font-bold tracking-[0.12em] text-white">
+      <span className="size-1.5 animate-pulse rounded-full bg-white" />{interactive ? "REC" : "LIVE"}
     </span>
     {m.rec_started_at && <span className={interactive
       ? "pointer-events-none absolute right-3 top-3 rounded-full bg-black/65 px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-white"
@@ -42,10 +29,11 @@ function LiveFrame({ m, now, interactive }: { m: LiveMatch; now: number; interac
   </div>)
 }
 
-/** Lives auxquels le joueur est invité : cartes en tête de Mes vidéos ; au clic, le direct s'ouvre en grand (comme chez l'organisateur). */
+/** Lives auxquels le joueur est invité : cartes en tête de Mes vidéos ; au clic, fenêtre du direct (design organisateur) + partage. */
 export function LiveMatchesStrip() {
   const [matches, setMatches] = useState<LiveMatch[]>([])
   const [openToken, setOpenToken] = useState<string | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     let alive = true
@@ -75,27 +63,30 @@ export function LiveMatchesStrip() {
       </button>))}
 
     <Dialog open={!!open} onOpenChange={(o) => !o && setOpenToken(null)}>
-      <DialogContent className="w-[95vw] max-w-[1100px] sm:max-w-[1100px] gap-0 overflow-hidden p-0">
+      <DialogContent className="w-[95vw] max-w-3xl gap-0 overflow-hidden border-ms-border bg-ms-card p-0 text-ms-text sm:max-w-3xl">
         {open && (<>
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 px-6 py-5 pr-14">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ms-border px-5 py-4 pr-12">
             <div className="min-w-0">
-              <DialogTitle className="text-xl font-bold">{open.team_a} <span className="font-normal text-muted-foreground">vs</span> {open.team_b}</DialogTitle>
-              <DialogDescription className="mt-1">{open.court} · {fmtDayShort(open.date)} · {open.start}</DialogDescription>
+              <DialogTitle className="truncate text-lg font-bold">{open.team_a} <span className="font-normal text-ms-muted">vs</span> {open.team_b}</DialogTitle>
+              <DialogDescription className="mt-0.5 text-[13px] text-ms-sub">{open.court} · {fmtDayShort(open.date)} · {open.start}</DialogDescription>
             </div>
-            <button type="button" onClick={() => shareLive(open)}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/50 px-4 text-sm font-semibold text-red-500 transition hover:bg-red-500/10">
-              <Share2 className="size-4" />Partager le live
+            <button type="button" onClick={() => setShareOpen(true)}
+              className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-ms-red/40 bg-ms-bg px-3.5 text-[13px] font-semibold text-ms-red transition hover:border-ms-red">
+              <Radio className="size-4" />Partager le live
             </button>
           </div>
-          <div className="space-y-4 p-6">
-            <div className="overflow-hidden rounded-2xl border border-border/50"><LiveFrame m={open} now={now} interactive /></div>
-            <div className="space-y-2 rounded-xl border border-border/50 p-4">
-              <p className="font-semibold">{open.team_a}</p>
-              <p className="font-semibold">{open.team_b}</p>
+          <div className="space-y-3 p-5">
+            <div className="overflow-hidden rounded-[16px] border border-ms-border"><LiveFrame m={open} now={now} interactive /></div>
+            <div className="space-y-1.5 rounded-[14px] border border-ms-border bg-ms-bg p-3">
+              <p className="text-sm font-semibold">{open.team_a}</p>
+              <p className="text-sm font-semibold">{open.team_b}</p>
             </div>
           </div>
         </>)}
       </DialogContent>
     </Dialog>
+
+    <LiveShareDialog liveToken={open?.token ?? null} title={open ? `${open.team_a} vs ${open.team_b}` : ""}
+      open={shareOpen && !!open} onOpenChange={setShareOpen} />
   </>)
 }
