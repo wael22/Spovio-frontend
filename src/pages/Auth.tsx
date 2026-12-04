@@ -1,3 +1,4 @@
+import { organizerService } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
@@ -205,7 +206,8 @@ const Auth = () => {
         const pendingLive = localStorage.getItem('pending_live_token');
         if (pendingLive) {
           localStorage.removeItem('pending_live_token');
-          navigate(`/match-live/${pendingLive}`);
+          await organizerService.joinMatchLive(pendingLive).catch(() => {});   // le live apparaît dans Mes vidéos
+          navigate('/dashboard');
           return;
         }
 
