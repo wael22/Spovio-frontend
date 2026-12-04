@@ -254,7 +254,7 @@ const Dashboard = () => {
     const result: any[] = [];
     for (const groupVideos of groups.values()) {
       // Trier pour s'assurer que Caméra 1 est la carte représentative principale
-      groupVideos.sort((a, b) => (a.camera_index || 1) - (b.camera_index || 1));
+      groupVideos.sort((a, b) => ((a.part || 1) - (b.part || 1)) || ((a.camera_index || 1) - (b.camera_index || 1)));
       result.push(groupVideos[0]);
     }
     return result;
@@ -574,7 +574,7 @@ const Dashboard = () => {
               const matchKey = getMatchKey(video);
               const matchVideos = videos
                 .filter(v => getMatchKey(v) === matchKey)
-                .sort((a, b) => (a.camera_index || 1) - (b.camera_index || 1));
+                .sort((a, b) => ((a.part || 1) - (b.part || 1)) || ((a.camera_index || 1) - (b.camera_index || 1)));
               const anglesCount = matchVideos.length;
               const cleanTitle = getCleanVideoTitle(video, anglesCount);
 

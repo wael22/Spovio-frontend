@@ -9,6 +9,9 @@
 export function getMatchKey(video: any): string {
   if (!video) return '';
 
+  // 0. Match d'organisateur (plusieurs parties / terrains) : une seule carte pour tout le match
+  if (video.match_group) return String(video.match_group);
+
   // 1. Direct match_session_id (strip any accidental _camX suffix)
   if (video.match_session_id && typeof video.match_session_id === 'string' && video.match_session_id.trim()) {
     return video.match_session_id.trim().replace(/_cam\d+$/i, '');
