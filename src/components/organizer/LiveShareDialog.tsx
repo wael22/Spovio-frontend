@@ -80,8 +80,8 @@ export function LiveShareDialog({ matchId, title, recipients, open, onOpenChange
       </div>
 
       <div className="space-y-2 border-t border-ms-border pt-4">
-        <p className="flex items-center gap-2 text-sm font-semibold"><Mail className="size-4 text-ms-cyan" />Recevoir la vidéo à la fin</p>
-        <p className="text-xs text-ms-sub">En plus des 4 joueurs. Chaque adresse reçoit son email automatiquement dès que la vidéo est prête.</p>
+        <p className="flex items-center gap-2 text-sm font-semibold"><Mail className="size-4 text-ms-cyan" />Inviter au live par email</p>
+        <p className="text-xs text-ms-sub">La personne reçoit tout de suite un lien pour regarder le direct (connexion ou création de compte), puis la vidéo à la fin.</p>
         <div className="flex gap-2">
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()}
             placeholder="email@exemple.com"
