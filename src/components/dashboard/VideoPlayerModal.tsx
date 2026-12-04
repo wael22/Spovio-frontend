@@ -158,9 +158,12 @@ export function VideoPlayerModal({
     currentMatchKey && allVideos?.length
       ? allVideos
           .filter((v) => getMatchKey(v) === currentMatchKey)
-          .sort((a, b) => (a.camera_index || 1) - (b.camera_index || 1))
+          .sort((a, b) => ((a.part || 1) - (b.part || 1)) || ((a.camera_index || 1) - (b.camera_index || 1)))
       : [];
   const isMultiAngle = companionVideos.length > 1;
+  // match d'organisateur sur plusieurs terrains : « P1 · ARENA · Cam 1 » (comme chez l'organisateur)
+  const multiPart = new Set(companionVideos.map((v: any) => v.part || 1)).size > 1;
+  const angleLabel = (v: any) => (multiPart ? `P${v.part || 1} · ${v.part_court || ""} · Cam ${v.camera_index || 1}` : `Angle ${v.camera_index || 1}`);
 
   const rawTitle = currentVideo?.title || t("modals.videoPlayer.title", "Lecteur vidéo");
   const cleanedTitle = isMultiAngle
@@ -976,10 +979,7 @@ export function VideoPlayerModal({
                           >
                             <span className="flex items-center gap-2">
                               <VideoIcon className="h-4 w-4" />
-                              {t("modals.videoPlayer.angle", {
-                                angle: angleNum,
-                                defaultValue: `Angle ${angleNum}`,
-                              })}
+                              {angleLabel(cVid)}
                             </span>
                             {isSelected && <Check className="h-4 w-4 text-primary" />}
                           </DropdownMenuItem>
@@ -1029,10 +1029,7 @@ export function VideoPlayerModal({
                         >
                           <VideoIcon className="h-3.5 w-3.5" />
                           <span>
-                            {t("modals.videoPlayer.angle", {
-                              angle: angleNum,
-                              defaultValue: `Angle ${angleNum}`,
-                            })}
+                            {angleLabel(cVid)}
                           </span>
                         </Button>
                       );

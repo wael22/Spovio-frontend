@@ -4,6 +4,7 @@ import {
   Play,
   MoreVertical,
   Share2,
+  Download,
   Trash2,
   Clock,
   MapPin,
@@ -16,6 +17,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -215,6 +219,20 @@ export function VideoCardModern({
               <Share2 className="h-4 w-4 mr-2" />
               {t('components.videoCard.menu.share')}
             </DropdownMenuItem>
+            {onDownload && (companionVideos.length > 1 ? (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger disabled={isExpired}><Download className="h-4 w-4 mr-2" />Télécharger</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {companionVideos.map((v: any, i: number) => {
+                    const multi = new Set(companionVideos.map((x: any) => x.part || 1)).size > 1
+                    const label = multi ? `P${v.part || 1} · ${v.part_court || ""} · Cam ${v.camera_index || i + 1}` : `Caméra ${v.camera_index || i + 1}`
+                    return <DropdownMenuItem key={v.id} onClick={() => onDownload(v)}>{label}</DropdownMenuItem>
+                  })}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            ) : (
+              <DropdownMenuItem onClick={() => onDownload()} disabled={isExpired}><Download className="h-4 w-4 mr-2" />Télécharger</DropdownMenuItem>
+            ))}
 
             <DropdownMenuSeparator />
             <DropdownMenuItem
