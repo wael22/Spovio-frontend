@@ -1,3 +1,4 @@
+import { organizerService } from "@/lib/api";
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authService, videoService } from '@/lib/api';
@@ -90,7 +91,8 @@ const GoogleAuthCallback = () => {
                     const pendingLive = localStorage.getItem('pending_live_token');
                     if (pendingLive) {
                         localStorage.removeItem('pending_live_token');
-                        dest = `/match-live/${pendingLive}`;
+                        await organizerService.joinMatchLive(pendingLive).catch(() => {});   // le live apparaît dans Mes vidéos
+                        dest = '/dashboard';
                     }
 
                     // Ensure target is on canonical domain www.spovio.net
