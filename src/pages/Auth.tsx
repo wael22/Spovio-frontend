@@ -201,6 +201,14 @@ const Auth = () => {
         const urlParams = new URLSearchParams(window.location.search);
         const courtQr = urlParams.get('court_qr') || localStorage.getItem('pending_court_qr');
 
+        // lien de live ouvert avant la connexion : on y retourne
+        const pendingLive = localStorage.getItem('pending_live_token');
+        if (pendingLive) {
+          localStorage.removeItem('pending_live_token');
+          navigate(`/match-live/${pendingLive}`);
+          return;
+        }
+
         // Redirect based on role
         const role = result.user.role;
         if (role === 'super_admin') {
