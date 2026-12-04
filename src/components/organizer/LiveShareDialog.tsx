@@ -100,13 +100,13 @@ export function LiveShareDialog({ matchId, liveToken, title, recipients, open, o
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}{asPlayer ? "Inviter" : "Ajouter"}
           </GradientButton>
         </div>
-        {list.length > 0 && (<div className="flex flex-wrap gap-1.5">
+        {list.length > 0 && (<div className="space-y-1.5 pt-1"><p className="text-xs font-semibold text-ms-sub">{`Invités (${list.length})`}</p><div className="ms-scrollbar flex max-h-28 flex-wrap gap-1.5 overflow-y-auto pr-1">
           {list.map((e) => (
             <span key={e} className="inline-flex items-center gap-1 rounded-full border border-ms-border bg-ms-bg py-1 pl-2.5 pr-1 text-xs">
               {e}
               {!asPlayer && <button type="button" aria-label={`Retirer ${e}`} onClick={() => remove(e)} className="rounded-full p-0.5 text-ms-muted hover:text-ms-red"><X className="size-3" /></button>}
             </span>))}
-        </div>)}
+        </div></div>)}
       </div>
     </DialogContent>
   </Dialog>)
