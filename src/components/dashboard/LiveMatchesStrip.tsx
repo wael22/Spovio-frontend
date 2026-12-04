@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { Clock, Loader2, MapPin } from "lucide-react"
+import { Clock, Loader2, MapPin, Share2 } from "lucide-react"
+import { toast } from "sonner"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { organizerService } from "@/lib/api"
 import { fmtDayShort } from "@/lib/tournament/utils"
@@ -10,6 +11,19 @@ const pad = (n: number) => String(n).padStart(2, "0")
 const fmtElapsed = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600)
   return h ? `${h}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${pad(Math.floor(s / 60))}:${pad(s % 60)}`
+}
+
+/** Partage du live : feuille de partage du téléphone si disponible, sinon copie du lien. */
+async function shareLive(m: LiveMatch) {
+  const url = `${window.location.origin}/match-live/${m.token}`
+  const title = `Live : ${m.team_a} vs ${m.team_b}`
+  try {
+    if (navigator.share) { await navigator.share({ title, text: `${title} (${m.court})`, url }); return }
+    await navigator.clipboard.writeText(url)
+    toast.success("Lien du live copié", { description: "La personne se connecte, puis retrouve le live dans ses vidéos." })
+  } catch (e: any) {
+    if (e?.name !== "AbortError") toast.error("Impossible de partager le lien")
+  }
 }
 
 function LiveFrame({ m, now, interactive }: { m: LiveMatch; now: number; interactive?: boolean }) {
@@ -61,11 +75,17 @@ export function LiveMatchesStrip() {
       </button>))}
 
     <Dialog open={!!open} onOpenChange={(o) => !o && setOpenToken(null)}>
-      <DialogContent className="max-w-4xl gap-0 overflow-hidden p-0">
+      <DialogContent className="w-[95vw] max-w-[1100px] sm:max-w-[1100px] gap-0 overflow-hidden p-0">
         {open && (<>
-          <div className="border-b border-border/50 px-6 py-5">
-            <DialogTitle className="text-xl font-bold">{open.team_a} <span className="font-normal text-muted-foreground">vs</span> {open.team_b}</DialogTitle>
-            <DialogDescription className="mt-1">{open.court} · {fmtDayShort(open.date)} · {open.start}</DialogDescription>
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/50 px-6 py-5 pr-14">
+            <div className="min-w-0">
+              <DialogTitle className="text-xl font-bold">{open.team_a} <span className="font-normal text-muted-foreground">vs</span> {open.team_b}</DialogTitle>
+              <DialogDescription className="mt-1">{open.court} · {fmtDayShort(open.date)} · {open.start}</DialogDescription>
+            </div>
+            <button type="button" onClick={() => shareLive(open)}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/50 px-4 text-sm font-semibold text-red-500 transition hover:bg-red-500/10">
+              <Share2 className="size-4" />Partager le live
+            </button>
           </div>
           <div className="space-y-4 p-6">
             <div className="overflow-hidden rounded-2xl border border-border/50"><LiveFrame m={open} now={now} interactive /></div>
