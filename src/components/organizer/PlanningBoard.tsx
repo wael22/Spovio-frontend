@@ -122,6 +122,7 @@ export default function PlanningBoard() {
     try {
       const { data } = await organizerService.updateMatch(m.id, {
         court_id: courtId, date: m.date, start: m.start, launch_mode: m.launchMode,
+        ai_requested: !!m.aiRequested,
         team_a: { name: m.teamA.name, players: m.teamA.players.map((p) => ({ first_name: p.firstName, last_name: p.lastName, email: p.email })) },
         team_b: { name: m.teamB.name, players: m.teamB.players.map((p) => ({ first_name: p.firstName, last_name: p.lastName, email: p.email })) },
       });
