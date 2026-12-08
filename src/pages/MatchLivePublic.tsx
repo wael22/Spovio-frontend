@@ -56,7 +56,7 @@ const MatchLivePublic = () => {
         <div className="flex h-60 items-center justify-center"><Loader2 className="size-6 animate-spin text-ms-cyan" /></div>
       ) : (<>
         <div className="text-center">
-          <h1 className="text-xl font-bold sm:text-2xl">{data.team_a} <span className="font-normal text-ms-muted">vs</span> {data.team_b}</h1>
+          <h1 className="text-xl font-bold sm:text-2xl">{data.team_a}{data.team_b && <> <span className="font-normal text-ms-muted">vs</span> {data.team_b}</>}</h1>
           <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-ms-sub"><MapPin className="size-3.5" />{`${data.court} · ${data.phase}`}</p>
         </div>
 

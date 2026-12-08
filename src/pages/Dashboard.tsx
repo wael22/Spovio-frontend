@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useTutorialContext } from "@/contexts/TutorialContext";
-import { videoService, recordingService, getAssetUrl, getVideoThumbnailUrl, aiAnalysisService } from "@/lib/api";
+import { videoService, recordingService, getAssetUrl, getVideoThumbnailUrl, aiAnalysisService, organizerService } from "@/lib/api";
+import { LiveShareDialog } from "@/components/organizer/LiveShareDialog";
 import { getMatchKey, getCleanVideoTitle } from "@/lib/videoUtils";
 import { DashboardNavbar } from "@/components/dashboard/DashboardNavbar";
 import { StatCardModern } from "@/components/dashboard/StatCardModern";
@@ -63,8 +64,7 @@ const Dashboard = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const { isRunning, startTutorial } = useTutorialContext();
-  const [searchQuery, setSearchQuery] = useState("");
+  const { startTutorial } = useTutorialContext();  const [searchQuery, setSearchQuery] = useState("");
   const [isRecordingModalOpen, setIsRecordingModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isQRScannerOpen, setIsQRScannerOpen] = useState(false);
@@ -74,6 +74,15 @@ const Dashboard = () => {
   const [selectedVideo, setSelectedVideo] = useState<any | null>(null);
   const [videos, setVideos] = useState<any[]>([]);
   const [activeRecording, setActiveRecording] = useState<any>(null);
+  const [liveShare, setLiveShare] = useState<{ token: string; invited: string[] } | null>(null);
+  const openLiveShare = async () => {
+    try {
+      const { data } = await organizerService.myLiveLink();
+      setLiveShare({ token: data.token, invited: data.invited || [] });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || "Impossible de créer le lien du live");
+    }
+  };
   const [loading, setLoading] = useState(true);
   const [clipsCount, setClipsCount] = useState(0);
   const [isClipEditorOpen, setIsClipEditorOpen] = useState(false);
@@ -192,7 +201,7 @@ const Dashboard = () => {
 
   // Poll for video status updates
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
 
     const checkVideoStatus = async () => {
       // Only poll if we have videos that are processing, uploading, OR PENDING
@@ -411,7 +420,7 @@ const Dashboard = () => {
       const resp = await aiAnalysisService.analyzeVideo(videoId);
       if (resp.data.success) {
         toast.success(resp.data.message || "Analyse IA programmée avec succès !", { id: `ai-${videoId}` });
-        loadVideos();
+        fetchVideos();
       } else {
         toast.error(resp.data.message || "Échec", { id: `ai-${videoId}` });
       }
@@ -452,6 +461,7 @@ const Dashboard = () => {
           startTime={new Date(activeRecording.start_time.endsWith('Z') ? activeRecording.start_time : activeRecording.start_time + 'Z')}
           duration={activeRecording.planned_duration}
           onStop={handleStopRecording}
+          onShare={String(activeRecording.recording_id || "").startsWith("lightsail_org") ? undefined : openLiveShare}
         />
       )}
 
@@ -677,6 +687,14 @@ const Dashboard = () => {
           setInitialQrCode(code);
           setIsDirectRecordingModalOpen(true);
         }}
+      />
+
+      <LiveShareDialog
+        liveToken={liveShare?.token ?? null}
+        recipients={liveShare?.invited ?? []}
+        title={`Mon match en direct${activeRecording?.court?.name ? ` · ${activeRecording.court.name}` : ""}`}
+        open={!!liveShare && !!activeRecording}
+        onOpenChange={(o) => { if (!o) setLiveShare(null); }}
       />
 
       <ShareVideoModal

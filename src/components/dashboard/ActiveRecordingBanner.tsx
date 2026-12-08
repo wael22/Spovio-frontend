@@ -1,6 +1,6 @@
 ﻿import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Video, MapPin, Clock, StopCircle, Loader2 } from "lucide-react";
+import { Video, MapPin, Clock, StopCircle, Loader2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface ActiveRecordingBannerProps {
@@ -10,6 +10,7 @@ interface ActiveRecordingBannerProps {
   duration?: number; // Duration in minutes
   onStop?: () => void;
   onDismiss?: () => void;
+  onShare?: () => void;
 }
 
 export function ActiveRecordingBanner({
@@ -19,6 +20,7 @@ export function ActiveRecordingBanner({
   duration, // Duration in minutes
   onStop,
   onDismiss,
+  onShare,
 }: ActiveRecordingBannerProps) {
   const [remaining, setRemaining] = useState("--:--");
   const [isVisible, setIsVisible] = useState(true);
@@ -94,7 +96,15 @@ export function ActiveRecordingBanner({
                   <span className="font-semibold text-sm sm:text-base">EN DIRECT</span>
                 </div>
 
-                {/* Mobile: Stop button inline */}
+                {/* Mobile: Share + Stop buttons inline */}
+                <div className="flex items-center gap-2 sm:hidden">
+                {onShare && (
+                  <Button variant="outline" size="sm" onClick={onShare}
+                    className="bg-white text-destructive border-white hover:bg-white/90 gap-1.5 relative z-50 cursor-pointer text-xs font-semibold">
+                    <Share2 className="h-3.5 w-3.5" />
+                    Partager ce live
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
@@ -114,6 +124,7 @@ export function ActiveRecordingBanner({
                     </>
                   )}
                 </Button>
+                </div>
               </div>
 
               {/* Info Section - Mobile: Second row, Desktop: Same row */}
@@ -128,7 +139,15 @@ export function ActiveRecordingBanner({
                 </div>
               </div>
 
-              {/* Desktop: Stop button */}
+              {/* Desktop: Share + Stop buttons */}
+              <div className="hidden sm:flex items-center gap-2">
+              {onShare && (
+                <Button variant="outline" size="sm" onClick={onShare}
+                  className="bg-white text-destructive border-white hover:bg-white/90 gap-2 relative z-50 cursor-pointer font-semibold">
+                  <Share2 className="h-4 w-4" />
+                  Partager ce live
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -148,6 +167,7 @@ export function ActiveRecordingBanner({
                   </>
                 )}
               </Button>
+              </div>
             </div>
           </div>
         </div>
