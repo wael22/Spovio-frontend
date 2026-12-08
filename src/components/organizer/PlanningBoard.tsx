@@ -66,6 +66,8 @@ export default function PlanningBoard() {
   const [recConfig, setRecConfig] = useState<RecordingConfig>({ enabled: false, auto: false, maxMinutes: 160, extendStep: 30 });
 
   const courts = useMemo(() => courtOptions.map((c) => c.label), [courtOptions]);
+  // terrains où l'admin a autorisé l'IA : la case « Analyse IA » n'apparaît que pour eux
+  const aiCourts = useMemo(() => courtOptions.filter((c) => c.hasAi).map((c) => c.label), [courtOptions]);
   const labelById = useMemo(() => new Map(courtOptions.map((c) => [c.id, c.label])), [courtOptions]);
   const idByLabel = useMemo(() => new Map(courtOptions.map((c) => [c.label, c.id])), [courtOptions]);
 
@@ -277,8 +279,8 @@ export default function PlanningBoard() {
           onOpenSlot={(s) => setDialog({ open: true, prefill: s })} />
       )}
 
-      <AddMatchDialog courts={courts} open={dialog.open} prefill={dialog.prefill} matches={matches} onClose={() => setDialog({ open: false })} onSave={addMatch} />
-      <AddMatchDialog courts={courts} open={!!editingMatch} editing={editingMatch} matches={matches} onClose={() => setEditingId(null)} onSave={saveEdit} />
+      <AddMatchDialog courts={courts} aiCourts={aiCourts} open={dialog.open} prefill={dialog.prefill} matches={matches} onClose={() => setDialog({ open: false })} onSave={addMatch} />
+      <AddMatchDialog courts={courts} aiCourts={aiCourts} open={!!editingMatch} editing={editingMatch} matches={matches} onClose={() => setEditingId(null)} onSave={saveEdit} />
       <MatchDetailsSheet match={detailsMatch} onClose={() => setDetailsId(null)} onUpdate={updateMatch} onEdit={(id) => { setDetailsId(null); setEditingId(id); }} actions={actions} config={recConfig} />
     </div>
   );
