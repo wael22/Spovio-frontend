@@ -55,7 +55,7 @@ export function LiveMatchesStrip() {
         <LiveFrame m={m} now={now} />
         <div className="p-4">
           <p className="truncate font-semibold">{m.team_a}</p>
-          <p className="truncate font-semibold">{m.team_b}</p>
+          {m.team_b && <p className="truncate font-semibold">{m.team_b}</p>}
           <p className="mt-3 flex items-center gap-1.5 border-t border-border/50 pt-3 text-sm text-muted-foreground">
             {fmtDayShort(m.date)} · {m.start}<MapPin className="ml-2 size-3.5" />{m.court}
           </p>
@@ -67,7 +67,7 @@ export function LiveMatchesStrip() {
         {open && (<>
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ms-border px-5 py-4 pr-12">
             <div className="min-w-0">
-              <DialogTitle className="truncate text-lg font-bold">{open.team_a} <span className="font-normal text-ms-muted">vs</span> {open.team_b}</DialogTitle>
+              <DialogTitle className="truncate text-lg font-bold">{open.team_a}{open.team_b && <> <span className="font-normal text-ms-muted">vs</span> {open.team_b}</>}</DialogTitle>
               <DialogDescription className="mt-0.5 text-[13px] text-ms-sub">{open.court} · {fmtDayShort(open.date)} · {open.start}</DialogDescription>
             </div>
             <button type="button" onClick={() => setShareOpen(true)}
@@ -79,14 +79,14 @@ export function LiveMatchesStrip() {
             <div className="overflow-hidden rounded-[16px] border border-ms-border"><LiveFrame m={open} now={now} interactive /></div>
             <div className="space-y-1.5 rounded-[14px] border border-ms-border bg-ms-bg p-3">
               <p className="text-sm font-semibold">{open.team_a}</p>
-              <p className="text-sm font-semibold">{open.team_b}</p>
+              {open.team_b && <p className="text-sm font-semibold">{open.team_b}</p>}
             </div>
           </div>
         </>)}
       </DialogContent>
     </Dialog>
 
-    <LiveShareDialog liveToken={open?.token ?? null} recipients={open?.invited ?? []} title={open ? `${open.team_a} vs ${open.team_b}` : ""}
+    <LiveShareDialog liveToken={open?.token ?? null} recipients={open?.invited ?? []} title={open ? (open.team_b ? `${open.team_a} vs ${open.team_b}` : open.team_a) : ""}
       open={shareOpen && !!open} onOpenChange={setShareOpen} />
   </>)
 }

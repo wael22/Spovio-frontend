@@ -656,6 +656,7 @@ export const organizerService = {
     publicMatchLive: (token: string) => api.get<PublicMatchLive>(`/public/match-live/${token}`),
     joinMatchLive: (token: string) => api.post<{ joined: boolean }>(`/match-live/${token}/join`),
     inviteToLive: (token: string, email: string) => api.post<{ ok: boolean; mail: string | null }>(`/match-live/${token}/invite`, { email }),
+    myLiveLink: () => api.post<{ url: string; token: string; has_stream: boolean; invited: string[] }>(`/my/live-link`),
     myLiveMatches: () => api.get<{ matches: { token: string; team_a: string; team_b: string; court: string; state: string; rec_started_at: number | null; live_url: string | null; date: string; start: string; invited: string[] }[] }>(`/my/live-matches`),
 };
 export type PublicMatchLive = { login_required?: boolean;
