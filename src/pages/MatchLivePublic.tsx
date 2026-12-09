@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom"
 import { useAuth } from "@/hooks/useAuth"
 import { CalendarClock, CheckCircle2, Loader2, MapPin, VideoOff } from "lucide-react"
 import { organizerService, type PublicMatchLive } from "@/lib/api"
+import { toast } from "sonner"
 
 const pad = (n: number) => String(n).padStart(2, "0")
 const fmtElapsed = (ms: number) => {
@@ -35,12 +36,21 @@ const MatchLivePublic = () => {
     if (!token || loading || !isAuthenticated) return
     let alive = true
     const load = () => organizerService.publicMatchLive(token)
-      .then(({ data }) => { if (alive) { setData(data); setError("") } })
+      .then(({ data }) => {
+        if (!alive) return
+        if (!data.team_b) {   // live lancé par un joueur : pas de direct sur cette page, il est dans « Mes vidéos »
+          alive = false
+          toast.success("Le live est dans Mes vidéos")
+          navigate("/dashboard", { replace: true })
+          return
+        }
+        setData(data); setError("")
+      })
       .catch((e) => { if (alive && e?.response?.status === 404) setError("Ce lien est invalide.") })
     load()
     const t = setInterval(load, 10_000)          // détecte le début et la fin du match
     return () => { alive = false; clearInterval(t) }
-  }, [token, loading, isAuthenticated])
+  }, [token, loading, isAuthenticated, navigate])
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
 
