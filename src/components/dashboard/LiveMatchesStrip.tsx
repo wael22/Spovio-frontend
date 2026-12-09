@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
-import { Clock, Loader2, MapPin, Radio } from "lucide-react"
+import { Clock, Loader2, MapPin, MoreVertical, Play, Radio, Share2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { LiveShareDialog } from "@/components/organizer/LiveShareDialog"
 import { organizerService } from "@/lib/api"
@@ -33,7 +35,7 @@ function LiveFrame({ m, now, interactive }: { m: LiveMatch; now: number; interac
 export function LiveMatchesStrip() {
   const [matches, setMatches] = useState<LiveMatch[]>([])
   const [openToken, setOpenToken] = useState<string | null>(null)
-  const [shareOpen, setShareOpen] = useState(false)
+  const [shareToken, setShareToken] = useState<string | null>(null)   // partage depuis le menu ⋮ ou depuis la fenêtre du direct
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     let alive = true
@@ -46,13 +48,29 @@ export function LiveMatchesStrip() {
   }, [])
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
   const open = matches.find((m) => m.token === openToken) || null   // match terminé -> la fenêtre se ferme
+  const sharing = matches.find((m) => m.token === shareToken) || null
   if (!matches.length) return null
 
   return (<>
     {matches.map((m) => (
-      <button key={m.token} type="button" onClick={() => setOpenToken(m.token)}
-        className="group overflow-hidden rounded-2xl border border-border/50 bg-card text-left transition hover:border-red-500/60">
+      <div key={m.token} role="button" tabIndex={0} onClick={() => setOpenToken(m.token)}
+        onKeyDown={(e) => { if (e.key === "Enter") setOpenToken(m.token) }}
+        className="group relative cursor-pointer overflow-hidden rounded-2xl border border-border/50 bg-card text-left transition hover:border-red-500/60">
         <LiveFrame m={m} now={now} />
+        {/* Menu ⋮ comme sur les cartes vidéo : regarder, partager */}
+        <div className="absolute right-3 top-3" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8 bg-black/40 text-white hover:bg-black/60">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={() => setOpenToken(m.token)}><Play className="mr-2 h-4 w-4" />Regarder le direct</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShareToken(m.token)}><Share2 className="mr-2 h-4 w-4" />Partager le live</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         <div className="p-4">
           <p className="truncate font-semibold">{m.team_a}</p>
           {m.team_b && <p className="truncate font-semibold">{m.team_b}</p>}
@@ -60,7 +78,7 @@ export function LiveMatchesStrip() {
             {fmtDayShort(m.date)} · {m.start}<MapPin className="ml-2 size-3.5" />{m.court}
           </p>
         </div>
-      </button>))}
+      </div>))}
 
     <Dialog open={!!open} onOpenChange={(o) => !o && setOpenToken(null)}>
       <DialogContent className="w-[95vw] max-w-3xl gap-0 overflow-hidden border-ms-border bg-ms-card p-0 text-ms-text sm:max-w-3xl">
@@ -70,7 +88,7 @@ export function LiveMatchesStrip() {
               <DialogTitle className="truncate text-lg font-bold">{open.team_a}{open.team_b && <> <span className="font-normal text-ms-muted">vs</span> {open.team_b}</>}</DialogTitle>
               <DialogDescription className="mt-0.5 text-[13px] text-ms-sub">{open.court} · {fmtDayShort(open.date)} · {open.start}</DialogDescription>
             </div>
-            <button type="button" onClick={() => setShareOpen(true)}
+            <button type="button" onClick={() => setShareToken(open.token)}
               className="inline-flex h-10 items-center gap-2 rounded-[11px] border border-ms-red/40 bg-ms-bg px-3.5 text-[13px] font-semibold text-ms-red transition hover:border-ms-red">
               <Radio className="size-4" />Partager le live
             </button>
@@ -86,7 +104,7 @@ export function LiveMatchesStrip() {
       </DialogContent>
     </Dialog>
 
-    <LiveShareDialog liveToken={open?.token ?? null} recipients={open?.invited ?? []} title={open ? (open.team_b ? `${open.team_a} vs ${open.team_b}` : open.team_a) : ""}
-      open={shareOpen && !!open} onOpenChange={setShareOpen} />
+    <LiveShareDialog liveToken={sharing?.token ?? null} recipients={sharing?.invited ?? []} title={sharing ? (sharing.team_b ? `${sharing.team_a} vs ${sharing.team_b}` : sharing.team_a) : ""}
+      open={!!sharing} onOpenChange={(o) => { if (!o) setShareToken(null) }} />
   </>)
 }
