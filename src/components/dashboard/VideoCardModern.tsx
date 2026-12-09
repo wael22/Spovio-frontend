@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Play,
@@ -31,6 +31,7 @@ interface VideoCardModernProps {
   id: string;
   title: string;
   thumbnail: string;
+  poster?: string;
   duration: string;
   date: string;
   shared?: boolean;
@@ -53,6 +54,7 @@ export function VideoCardModern({
   id,
   title,
   thumbnail,
+  poster,
   duration,
   date,
   shared = false,
@@ -72,6 +74,9 @@ export function VideoCardModern({
 }: VideoCardModernProps) {
   const { t, i18n } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
+  // image affichée : vignette Bunny -> image du match (pendant le traitement) -> fond « Vidéo en traitement »
+  const [imgStage, setImgStage] = useState(0);
+  useEffect(() => { setImgStage(0); }, [thumbnail, processingStatus]);
 
   const formatDate = (dateString: string) => {
     const dateStr = dateString.endsWith('Z') ? dateString : dateString + 'Z';
@@ -99,14 +104,22 @@ export function VideoCardModern({
     >
       {/* Thumbnail */}
       <div className="relative aspect-video overflow-hidden">
-        <img
-          src={thumbnail}
-          alt={title}
-          className={cn(
-            "w-full h-full object-cover transition-transform duration-500",
-            isExpired ? "brightness-75 contrast-90" : "group-hover:scale-110"
-          )}
-        />
+        {imgStage < 2 ? (
+          <img
+            src={imgStage === 0 ? thumbnail : poster}
+            alt={title}
+            onError={() => setImgStage((s) => (s === 0 && poster ? 1 : 2))}
+            className={cn(
+              "w-full h-full object-cover transition-transform duration-500",
+              isExpired ? "brightness-75 contrast-90" : "group-hover:scale-110"
+            )}
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-neutral-900 text-white/60">
+            <Video className="h-8 w-8" />
+            <span className="text-xs">Vidéo en traitement</span>
+          </div>
+        )}
 
         {/* Overlay Gradient */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />

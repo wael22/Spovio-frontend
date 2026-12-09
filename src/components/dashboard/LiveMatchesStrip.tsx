@@ -66,8 +66,8 @@ export function LiveMatchesStrip() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem onClick={() => setOpenToken(m.token)}><Play className="mr-2 h-4 w-4" />Regarder le direct</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setShareToken(m.token)}><Share2 className="mr-2 h-4 w-4" />Partager le live</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setOpenToken(m.token)}><Play className="mr-2 h-4 w-4" />Lire</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShareToken(m.token)}><Share2 className="mr-2 h-4 w-4" />Partager</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
