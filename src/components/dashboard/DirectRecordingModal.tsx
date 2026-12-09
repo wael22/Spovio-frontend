@@ -177,8 +177,8 @@ const DirectRecordingModal = ({ isOpen, onClose, onRecordingStarted, onVideoClai
     const handleStartRecording = async () => {
         if (!scannedData || !qrCode) return;
 
-        if (user?.credits !== undefined && user.credits < 1) {
-            toast.error(t('modals.startRecording.errors.credits'));
+        if (aiAnalyticsRequested && user?.credits !== undefined && user.credits < 1) {
+            toast.error("Il faut 1 crédit pour l'analyse IA (l'enregistrement seul est gratuit).");
             return;
         }
 

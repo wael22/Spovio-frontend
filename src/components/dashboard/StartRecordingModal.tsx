@@ -323,9 +323,9 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
     }
 
     // 🆕 Check if user has enough credits (if user.credits exists)
-    if (user.credits !== undefined && user.credits < 1) {
-      setError(t('modals.startRecording.errors.credits'));
-      toast.error(t('modals.startRecording.errors.credits'));
+    if (aiAnalyticsRequested && user.credits !== undefined && user.credits < 1) {
+      setError("Il faut 1 crédit pour l'analyse IA (l'enregistrement seul est gratuit).");
+      toast.error("Il faut 1 crédit pour l'analyse IA (l'enregistrement seul est gratuit).");
       return;
     }
 
