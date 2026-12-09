@@ -34,7 +34,7 @@ const api: AxiosInstance = axios.create({
  * Ex: https://vz-9b857324-07d.b-cdn.net/video-id/thumbnail.jpg
  *  -> https://api.spovio.net/api/proxy/bunny-thumbnail/9b857324-07d/video-id/thumbnail.jpg
  */
-const API_DOMAIN = API_BASE_URL.replace(/\/api\/?$/, '');
+export const API_DOMAIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
 export const getBunnyThumbnailUrl = (bunnyCdnUrl: string): string => {
     if (!bunnyCdnUrl) return '';

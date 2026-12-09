@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useTutorialContext } from "@/contexts/TutorialContext";
-import { videoService, recordingService, getAssetUrl, getVideoThumbnailUrl, aiAnalysisService, organizerService } from "@/lib/api";
+import { videoService, recordingService, getAssetUrl, getVideoThumbnailUrl, aiAnalysisService, organizerService, API_DOMAIN } from "@/lib/api";
 import { LiveShareDialog } from "@/components/organizer/LiveShareDialog";
 import { getMatchKey, getCleanVideoTitle } from "@/lib/videoUtils";
 import { DashboardNavbar } from "@/components/dashboard/DashboardNavbar";
@@ -598,6 +598,7 @@ const Dashboard = () => {
                     id={video.id}
                     title={cleanTitle}
                     thumbnail={getVideoThumbnailUrl(video)}
+                    poster={video.match_session_id ? `${API_DOMAIN}/api/recording/poster/${encodeURIComponent(video.match_session_id)}.jpg` : undefined}
                     duration={formatDuration(video.duration || 0)}
                     date={video.created_at || new Date().toISOString()}
                     shared={video.is_shared || false}
