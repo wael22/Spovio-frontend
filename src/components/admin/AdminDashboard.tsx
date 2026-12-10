@@ -22,7 +22,8 @@ import {
     LogOut,
     Shield,
     Database,
-    Cpu
+    Cpu,
+   Activity
 } from 'lucide-react';
 import AIMatchAnalysisManagement from './AIMatchAnalysisManagement';
 import UserManagement from './UserManagement';
@@ -31,6 +32,7 @@ import VideoManagement from './VideoManagement';
 import ClubHistoryAdmin from './ClubHistoryAdmin';
 import SystemConfiguration from './SystemConfiguration';
 import SystemLogs from './SystemLogs';
+import SystemMonitoring from './SystemMonitoring';
 import SupportManagement from './SupportManagement';
 import RecoveryManagement from './RecoveryManagement';
 import OverviewTab from './OverviewTab';
@@ -268,6 +270,11 @@ const AdminDashboard: React.FC = () => {
                                 <FileText className="h-4 w-4" />Logs
                             </span>
                         </TabsTrigger>
+                        <TabsTrigger value="monitoring">
+                            <span className="inline-flex items-center gap-1">
+                                <Activity className="h-4 w-4" />Surveillance
+                            </span>
+                        </TabsTrigger>
                         <TabsTrigger value="support">
                             <span className="inline-flex items-center gap-1">
                                 <MessageSquare className="h-4 w-4" />Support
@@ -323,6 +330,10 @@ const AdminDashboard: React.FC = () => {
 
                     <TabsContent value="logs" className="mt-6">
                         <SystemLogs />
+                    </TabsContent>
+                    
+                    <TabsContent value="monitoring" className="mt-6">
+                        <SystemMonitoring />
                     </TabsContent>
 
                     <TabsContent value="support" className="mt-6">
