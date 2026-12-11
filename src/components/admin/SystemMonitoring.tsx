@@ -162,12 +162,101 @@ const Gauge = ({ label, value, detail }: { label: string; value?: number | null;
     );
 };
 
+/* Services d'un serveur regroupés : Système (systemd), Prod, Staging, Démo, Infra (conteneurs Docker). */
+const SVC_OK = ['active', 'running', 'ok'];
+const SVC_GROUPS = ['Système', 'Prod', 'Staging', 'Démo', 'Infra'] as const;
+
+const groupService = (key: string): { group: string; name: string } => {
+    if (!key.startsWith('docker:')) return { group: 'Système', name: key.replace(/@.*$/, '') };
+    const n = key.slice(7);
+    if (n.startsWith('spovio-staging-')) return { group: 'Staging', name: n.slice(15) };
+    if (n.startsWith('spovio-demo-')) return { group: 'Démo', name: n.slice(12) };
+    if (/^spovio-(backend|celery-.*|db|redis)$/.test(n)) return { group: 'Prod', name: n.slice(7) };
+    return { group: 'Infra', name: n.replace(/^spovio-/, '') };
+};
+
+const ServicesPanel = ({ services }: { services: Record<string, string> }) => {
+    const [open, setOpen] = useState(false);
+    const items = Object.entries(services).map(([k, state]) => ({ ...groupService(k), key: k, state, ok: SVC_OK.includes(state) }));
+    if (!items.length) return null;
+    const bad = items.filter(i => !i.ok);
+    const groups = SVC_GROUPS.map(g => ({ g, list: items.filter(i => i.group === g).sort((a, b) => a.name.localeCompare(b.name)) }))
+        .filter(x => x.list.length);
+    return (
+        <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                    {bad.length === 0
+                        ? <CheckCircle2 className="h-4 w-4" style={{ color: STATUS.good }} />
+                        : <XCircle className="h-4 w-4" style={{ color: STATUS.critical }} />}
+                    {bad.length === 0
+                        ? <span>Services : tout fonctionne <span className="text-muted-foreground font-normal">({items.length}/{items.length})</span></span>
+                        : <span>{bad.length} service{bad.length > 1 ? 's' : ''} en panne <span className="text-muted-foreground font-normal">sur {items.length}</span></span>}
+                </div>
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setOpen(o => !o)}>
+                    {open ? <ChevronDown className="h-3.5 w-3.5 mr-1" /> : <ChevronRight className="h-3.5 w-3.5 mr-1" />}
+                    {open ? 'Masquer' : 'Détails'}
+                </Button>
+            </div>
+
+            {/* En panne : toujours visible */}
+            {bad.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                    {bad.map(i => (
+                        <span key={i.key} className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs"
+                            style={{ borderColor: STATUS.critical }}>
+                            <XCircle className="h-3 w-3" style={{ color: STATUS.critical }} />
+                            <span className="text-muted-foreground">{i.group}</span> {i.name} : <b>{i.state}</b>
+                        </span>
+                    ))}
+                </div>
+            )}
+
+            {/* Résumé par groupe */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                {groups.map(({ g, list }) => {
+                    const ko = list.filter(i => !i.ok).length;
+                    return (
+                        <div key={g} className="rounded-md bg-background border px-2 py-1.5">
+                            <div className="text-[11px] text-muted-foreground">{g}</div>
+                            <div className="flex items-center gap-1.5 text-sm font-semibold tabular-nums">
+                                <span className="h-2 w-2 rounded-full" style={{ background: ko ? STATUS.critical : STATUS.good }} />
+                                {list.length - ko}/{list.length}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+
+            {/* Détail */}
+            {open && (
+                <div className="space-y-1.5 pt-1">
+                    {groups.map(({ g, list }) => (
+                        <div key={g} className="flex gap-2 text-xs">
+                            <div className="w-16 shrink-0 pt-0.5 text-muted-foreground">{g}</div>
+                            <div className="flex flex-wrap gap-x-3 gap-y-1">
+                                {list.map(i => (
+                                    <span key={i.key} className="inline-flex items-center gap-1" title={`${i.key} : ${i.state}`}>
+                                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: i.ok ? STATUS.good : STATUS.critical }} />
+                                        {i.name}{!i.ok && <b className="ml-0.5">({i.state})</b>}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+};
+
 const ServerCard = ({ s, central }: { s: any; central: boolean }) => {
     const services: Record<string, string> = s.extra?.services || {};
     const rec = s.extra?.enregistrements_en_cours;
+    const hasServices = Object.keys(services).length > 0;
     return (
-        <Card className={s.online ? '' : 'opacity-80'}>
-            <CardHeader className="pb-2">
+        <Card className={`${s.online ? '' : 'opacity-80'} ${central && hasServices ? 'md:col-span-2' : ''}`}>
+            <CardHeader className="pb-3">
                 <div className="flex items-center justify-between gap-2">
                     <CardTitle className="text-base flex items-center gap-2">
                         <Server className="h-4 w-4 text-muted-foreground" />{s.server}
@@ -176,30 +265,19 @@ const ServerCard = ({ s, central }: { s: any; central: boolean }) => {
                         ? <Badge variant="outline" className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" style={{ color: STATUS.good }} />En ligne</Badge>
                         : <Badge variant="outline" className="gap-1"><WifiOff className="h-3.5 w-3.5" style={{ color: STATUS.critical }} />Hors ligne</Badge>}
                 </div>
-                <CardDescription className="text-xs">
-                    {central ? 'Serveur central (backend) · ' : ''}dernière mesure {ago(s.ts)}
+                <CardDescription className="text-xs flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>{central ? 'Serveur central (backend)' : 'Agent'} · mesure {ago(s.ts)}</span>
+                    {rec != null && <span>· {rec} enregistrement{rec > 1 ? 's' : ''} en cours</span>}
+                    {s.extra?.backend_mem_mb != null && <span>· backend {s.extra.backend_mem_mb} Mo</span>}
                 </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
-                <Gauge label="CPU" value={s.cpu} detail={s.load1 != null ? `charge ${s.load1}` : undefined} />
-                <Gauge label="RAM" value={s.ram} detail={s.ram_total_mb ? `${s.ram_used_mb} / ${s.ram_total_mb} Mo` : undefined} />
-                <Gauge label="Disque" value={s.disk} detail={s.disk_total_gb ? `${s.disk_used_gb} / ${s.disk_total_gb} Go` : undefined} />
-                {(rec != null || s.extra?.backend_mem_mb != null || Object.keys(services).length > 0) && (
-                    <div className="pt-1 flex flex-wrap gap-1.5 text-xs">
-                        {rec != null && <Badge variant="secondary">{rec} enregistrement(s) en cours</Badge>}
-                        {s.extra?.backend_mem_mb != null && <Badge variant="secondary">backend {s.extra.backend_mem_mb} Mo</Badge>}
-                        {Object.entries(services).map(([name, state]) => {
-                            const ok = ['active', 'running', 'ok'].includes(state);
-                            return (
-                                <Badge key={name} variant="outline" className="gap-1">
-                                    {ok ? <CheckCircle2 className="h-3 w-3" style={{ color: STATUS.good }} />
-                                        : <XCircle className="h-3 w-3" style={{ color: STATUS.critical }} />}
-                                    {name} : {ok ? 'actif' : state}
-                                </Badge>
-                            );
-                        })}
-                    </div>
-                )}
+            <CardContent className="space-y-3">
+                <div className="grid grid-cols-3 gap-3">
+                    <Gauge label="CPU" value={s.cpu} detail={s.load1 != null ? `charge ${s.load1}` : undefined} />
+                    <Gauge label="RAM" value={s.ram} detail={s.ram_total_mb ? `${(s.ram_used_mb / 1024).toFixed(1)} / ${(s.ram_total_mb / 1024).toFixed(1)} Go` : undefined} />
+                    <Gauge label="Disque" value={s.disk} detail={s.disk_total_gb ? `${s.disk_used_gb} / ${s.disk_total_gb} Go` : undefined} />
+                </div>
+                {hasServices && <ServicesPanel services={services} />}
             </CardContent>
         </Card>
     );
