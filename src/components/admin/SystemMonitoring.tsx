@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -9,14 +9,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
     Activity, AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Info, Loader2,
-    RefreshCw, Server, WifiOff, XCircle,
+    Radio, RefreshCw, Server, WifiOff, XCircle,
 } from 'lucide-react';
 import {
     Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 
 /* Surveillance : serveurs (CPU / RAM / disque), API, journal des événements, logs en direct.
-   Données : /api/admin/monitoring/* (super-admin). */
+   Données : /api/admin/monitoring/* (super-admin).
+   Temps réel : flux SSE /api/admin/monitoring/stream (logs, événements, mesures poussés dès qu'ils arrivent). */
 
 type Range = '1h' | '6h' | '24h' | '7d' | '30d';
 const RANGES: { v: Range; label: string }[] = [
@@ -62,6 +63,68 @@ const ago = (iso?: string | null) => {
     if (s < 5400) return `il y a ${Math.round(s / 60)} min`;
     if (s < 172800) return `il y a ${Math.round(s / 3600)} h`;
     return `il y a ${Math.round(s / 86400)} j`;
+};
+
+/* ---------- flux temps réel (SSE) ---------- */
+
+type StreamMsg = { kind: 'log' | 'event' | 'metric'; data: any };
+type StreamStatus = 'connecting' | 'live' | 'off';
+
+const useMonitoringStream = (enabled: boolean) => {
+    const [status, setStatus] = useState<StreamStatus>(enabled ? 'connecting' : 'off');
+    const listeners = useRef(new Set<(m: StreamMsg) => void>());
+    const subscribe = useCallback((fn: (m: StreamMsg) => void) => {
+        listeners.current.add(fn);
+        return () => { listeners.current.delete(fn); };
+    }, []);
+
+    useEffect(() => {
+        if (!enabled) { setStatus('off'); return; }
+        let es: EventSource | null = null;
+        let stopped = false;
+        let last = 0;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const retry = (ms: number) => { es?.close(); es = null; if (!stopped) timer = setTimeout(open, ms); };
+        const open = async () => {
+            if (stopped) return;
+            setStatus('connecting');
+            try {
+                const r = await api.post('/admin/monitoring/stream-token');
+                if (stopped) return;
+                const base = String(api.defaults.baseURL || '/api').replace(/\/$/, '');
+                es = new EventSource(`${base}/admin/monitoring/stream?token=${encodeURIComponent(r.data.token)}${last ? `&since=${last}` : ''}`);
+                es.addEventListener('hello', (e: MessageEvent) => {
+                    setStatus('live');
+                    if (!last) { try { last = JSON.parse(e.data).seq; } catch { /* ignoré */ } }
+                });
+                (['log', 'event', 'metric'] as const).forEach((kind) => es!.addEventListener(kind, (e: MessageEvent) => {
+                    last = Number(e.lastEventId) || last;
+                    let data: any;
+                    try { data = JSON.parse(e.data); } catch { return; }
+                    listeners.current.forEach((fn) => fn({ kind, data }));
+                }));
+                es.addEventListener('bye', () => retry(300));            // fin normale (10 min) : on se reconnecte
+                es.onerror = () => { setStatus('connecting'); retry(3000); };
+            } catch {
+                setStatus('off');
+                retry(10000);
+            }
+        };
+        open();
+        return () => { stopped = true; es?.close(); if (timer) clearTimeout(timer); };
+    }, [enabled]);
+
+    return { status, subscribe };
+};
+
+const LiveBadge = ({ status }: { status: StreamStatus }) => {
+    const m = status === 'live' ? { c: STATUS.good, t: 'En direct' }
+        : status === 'connecting' ? { c: STATUS.warning, t: 'Connexion…' } : { c: '#9c9c9c', t: 'Temps réel arrêté' };
+    return (
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+            <span className={`h-2 w-2 rounded-full ${status === 'live' ? 'animate-pulse' : ''}`} style={{ background: m.c }} />{m.t}
+        </span>
+    );
 };
 
 /* ---------- petits composants ---------- */
@@ -180,7 +243,7 @@ const SystemMonitoring: React.FC = () => {
     const ink2 = dark ? '#9c9c9c' : '#666666';
 
     const [range, setRange] = useState<Range>('24h');
-    const [auto, setAuto] = useState(true);
+    const [live, setLive] = useState(true);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [overview, setOverview] = useState<any>(null);
@@ -188,6 +251,8 @@ const SystemMonitoring: React.FC = () => {
     const [apiStats, setApiStats] = useState<any>(null);
     const [server, setServer] = useState<string>('');
     const [tab, setTab] = useState('graphiques');
+    const [eventsTick, setEventsTick] = useState(0);
+    const { status, subscribe } = useMonitoringStream(live);
 
     const loadMain = useCallback(async () => {
         try {
@@ -206,11 +271,31 @@ const SystemMonitoring: React.FC = () => {
     }, [range]);
 
     useEffect(() => { loadMain(); }, [loadMain]);
+    // graphiques : rechargés chaque minute (une mesure par minute) ; 30 s si le temps réel est coupé
     useEffect(() => {
-        if (!auto) return;
-        const t = setInterval(loadMain, 30000);
+        const t = setInterval(loadMain, status === 'live' ? 60000 : 30000);
         return () => clearInterval(t);
-    }, [auto, loadMain]);
+    }, [status, loadMain]);
+
+    // temps réel : cartes des serveurs mises à jour à chaque mesure, compteurs et journal à chaque événement
+    const reloadSoon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => subscribe((m) => {
+        if (m.kind === 'metric') {
+            setOverview((o: any) => {
+                if (!o) return o;
+                const others = (o.servers || []).filter((s: any) => s.server !== m.data.server);
+                const prev = (o.servers || []).find((s: any) => s.server === m.data.server) || {};
+                return { ...o, servers: [...others, { ...prev, ...m.data, extra: { ...(prev.extra || {}), ...(m.data.extra || {}) }, online: true }]
+                    .sort((a: any, b: any) => (a.server !== o.server_name ? 1 : 0) - (b.server !== o.server_name ? 1 : 0) || a.server.localeCompare(b.server)) };
+            });
+        } else if (m.kind === 'event' && (m.data.level === 'error' || m.data.level === 'warning' || m.data.category === 'securite')) {
+            if (reloadSoon.current) clearTimeout(reloadSoon.current);
+            reloadSoon.current = setTimeout(async () => {          // regroupe une rafale d'événements en un seul rechargement
+                try { const o = await api.get('/admin/monitoring/overview'); setOverview(o.data); } catch { /* ignoré */ }
+                setEventsTick((n) => n + 1);
+            }, 2500);
+        }
+    }), [subscribe]);
 
     const serverSeries = useMemo(() => (metrics?.series?.[server] || []), [metrics, server]);
     const servers: string[] = useMemo(() => (overview?.servers || []).map((s: any) => s.server), [overview]);
@@ -237,8 +322,9 @@ const SystemMonitoring: React.FC = () => {
                                 onClick={() => setRange(r.v)}>{r.label}</Button>
                         ))}
                     </div>
+                    <LiveBadge status={status} />
                     <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Switch checked={auto} onCheckedChange={setAuto} />Actualisation auto
+                        <Switch checked={live} onCheckedChange={setLive} /><Radio className="h-4 w-4" />Temps réel
                     </label>
                     <Button size="sm" variant="outline" onClick={loadMain}><RefreshCw className="h-4 w-4 mr-1.5" />Actualiser</Button>
                 </div>
@@ -370,12 +456,12 @@ const SystemMonitoring: React.FC = () => {
 
                 {/* ---------- Journal ---------- */}
                 <TabsContent value="journal" className="mt-4">
-                    <EventJournal servers={servers} range={range} series={series} grid={grid} ink2={ink2} onChange={loadMain} />
+                    <EventJournal servers={servers} range={range} series={series} grid={grid} ink2={ink2} onChange={loadMain} tick={eventsTick} />
                 </TabsContent>
 
                 {/* ---------- Logs en direct ---------- */}
                 <TabsContent value="logs" className="mt-4">
-                    <LiveLogs active={tab === 'logs'} defaultServer={overview?.server_name} />
+                    <LiveLogs active={tab === 'logs'} defaultServer={overview?.server_name} subscribe={subscribe} streamLive={status === 'live'} />
                 </TabsContent>
             </Tabs>
         </div>
@@ -416,7 +502,7 @@ const RouteTable = ({ title, rows, cols }: { title: string; rows: any[]; cols: '
 
 const ALL = 'tous';
 
-const EventJournal = ({ servers, range, series, grid, ink2, onChange }: any) => {
+const EventJournal = ({ servers, range, series, grid, ink2, onChange, tick }: any) => {
     const [level, setLevel] = useState(ALL);
     const [category, setCategory] = useState(ALL);
     const [server, setServer] = useState(ALL);
@@ -446,6 +532,7 @@ const EventJournal = ({ servers, range, series, grid, ink2, onChange }: any) => 
 
     useEffect(() => { const t = setTimeout(load, q ? 300 : 0); return () => clearTimeout(t); }, [load, q]);
     useEffect(() => { setPage(1); }, [level, category, server, state, q, range]);
+    useEffect(() => { if (tick && page === 1) load(); }, [tick]);   // nouvel événement en temps réel
 
     const resolve = async (id: number, reopen = false) => {
         setBusy(true);
@@ -560,7 +647,11 @@ const Filter = ({ value, onChange, items, w }: { value: string; onChange: (v: st
 
 /* ---------- Logs en direct ---------- */
 
-const LiveLogs = ({ active, defaultServer }: { active: boolean; defaultServer?: string }) => {
+const LEVEL_ORDER: Record<string, number> = { debug: 0, info: 1, warning: 2, error: 3 };
+
+const LiveLogs = ({ active, defaultServer, subscribe, streamLive }: {
+    active: boolean; defaultServer?: string; subscribe: (fn: (m: StreamMsg) => void) => () => void; streamLive: boolean;
+}) => {
     const [server, setServer] = useState(defaultServer || '');
     const [servers, setServers] = useState<string[]>([]);
     const [level, setLevel] = useState('info');
@@ -576,13 +667,25 @@ const LiveLogs = ({ active, defaultServer }: { active: boolean; defaultServer?: 
         } catch { /* ignoré */ }
     }, [server, level, q]);
 
+    // historique au changement de filtre ; ensuite le flux temps réel ajoute chaque nouvelle ligne
+    useEffect(() => { if (active) load(); }, [active, load]);
     useEffect(() => {
-        if (!active) return;
-        load();
-        if (paused) return;
-        const t = setInterval(load, 5000);
+        if (!active || paused || streamLive) return;
+        const t = setInterval(load, 5000);                       // secours si le temps réel est coupé
         return () => clearInterval(t);
-    }, [active, paused, load]);
+    }, [active, paused, streamLive, load]);
+    useEffect(() => {
+        if (!active || paused) return;
+        const ql = q.trim().toLowerCase();
+        return subscribe((m) => {
+            if (m.kind !== 'log') return;
+            const l = m.data;
+            if (server && l.server !== server) return;
+            if ((LEVEL_ORDER[l.level] ?? 1) < (LEVEL_ORDER[level] ?? 1)) return;
+            if (ql && !String(l.message).toLowerCase().includes(ql) && !String(l.logger || '').toLowerCase().includes(ql)) return;
+            setLines((cur) => [l, ...cur].slice(0, 1000));
+        });
+    }, [active, paused, server, level, q, subscribe]);
 
     const color = (l: string) => l === 'error' ? STATUS.critical : l === 'warning' ? '#b07a00' : undefined;
 
@@ -594,7 +697,7 @@ const LiveLogs = ({ active, defaultServer }: { active: boolean; defaultServer?: 
                 <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher dans les logs" className="h-8 w-64" />
                 <Button size="sm" variant="outline" onClick={() => setPaused(!paused)}>{paused ? 'Reprendre' : 'Pause'}</Button>
                 <span className="text-xs text-muted-foreground ml-auto">
-                    {paused ? 'En pause' : 'Mise à jour toutes les 5 s'} · {lines.length} lignes (les plus récentes en haut) · depuis le dernier démarrage
+                    {paused ? 'En pause' : streamLive ? 'En direct : chaque ligne apparaît dès qu\'elle est écrite' : 'Mise à jour toutes les 5 s'} · {lines.length} lignes (les plus récentes en haut)
                 </span>
             </div>
             <Card>
