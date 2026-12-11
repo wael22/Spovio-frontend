@@ -14,6 +14,7 @@ interface Court {
     camera_url?: string;
     qr_code?: string;
     is_occupied?: boolean;
+    blocked_by_admin?: boolean;
     current_player?: string;
     recording_player?: string;
     recording_remaining?: number;
@@ -101,7 +102,7 @@ const ClubCourtsTab: React.FC<ClubCourtsTabProps> = ({ courts, onCourtUpdated })
                                         <CardTitle className="text-lg">{court.name}</CardTitle>
                                         <Badge variant={court.is_occupied ? "destructive" : "secondary"} className="flex items-center gap-1">
                                             <Circle className={`h-3 w-3 ${court.is_occupied ? 'fill-current animate-pulse' : ''}`} />
-                                            {court.is_occupied ? 'Occupé' : 'Libre'}
+                                            {court.blocked_by_admin ? 'Indisponible' : court.is_occupied ? 'Occupé' : 'Libre'}
                                         </Badge>
                                     </div>
                                 </CardHeader>
@@ -121,7 +122,11 @@ const ClubCourtsTab: React.FC<ClubCourtsTabProps> = ({ courts, onCourtUpdated })
                                             )}
                                         </div>
                                     )}
-
+                                    {court.blocked_by_admin && (
+                                        <div className="bg-red-50 dark:bg-red-900/20 p-3 rounded-lg border border-red-200 dark:border-red-800 text-sm text-red-900 dark:text-red-100">
+                                            Terrain mis indisponible par l'administrateur Spovio.
+                                        </div>
+                                    )}
                                     {/* QR Code */}
                                     {court.qr_code && (
                                         <div className="text-sm">
@@ -210,7 +215,7 @@ const ClubCourtsTab: React.FC<ClubCourtsTabProps> = ({ courts, onCourtUpdated })
                                     )}
 
                                     {/* Stop Recording Button */}
-                                    {court.is_occupied && (
+                                    {court.is_occupied && !court.blocked_by_admin && (
                                         <Button
                                             variant="destructive"
                                             size="sm"
