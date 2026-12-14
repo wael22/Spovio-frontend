@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MatchHeader } from '@/components/analytics/MatchHeader';
 import { PlayerSelector, AnalyticsPlayer } from '@/components/analytics/PlayerSelector';
@@ -10,6 +10,8 @@ import { TeamTab } from '@/components/analytics/tabs/TeamTab';
 import { SummaryTab } from '@/components/analytics/tabs/SummaryTab';
 import { useParams } from 'react-router-dom';
 import { videoService, matchAnalyticsService } from '@/lib/api';
+import { exportElementToPdf } from '@/lib/exportStatsPdf';
+import { toast } from 'sonner';
 
 const getInitialPlayers = (mId: string | number = 1): AnalyticsPlayer[] => {
   const seed = Number(mId) || 1;
@@ -63,6 +65,8 @@ export default function MatchAnalytics() {
   const [matchAnalyticsData, setMatchAnalyticsData] = useState<any | null>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<TabType>('position');
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const analyticsMainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (matchId) {
@@ -158,6 +162,24 @@ export default function MatchAnalytics() {
       : `${Math.floor(rawDuration / 60)}min`
     : "1h 24min";
 
+  const handleExportPdf = async () => {
+    if (!analyticsMainRef.current || isExportingPdf) return;
+    setIsExportingPdf(true);
+    try {
+      await exportElementToPdf(analyticsMainRef.current, {
+        fileName: `spovio-analytics-${matchId || 'demo'}-${activeTab}.pdf`,
+        title: `${matchTitle} — ${activePlayer.name}`,
+        subtitle: `${locationStr} • ${formattedDuration} • Onglet: ${activeTab.toUpperCase()}`,
+      });
+      toast.success('PDF exporté avec succès');
+    } catch (err) {
+      console.error('Failed to export analytics PDF:', err);
+      toast.error('Erreur lors de l’export PDF');
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground pt-24 sm:pt-28 pb-12">
 
@@ -168,9 +190,11 @@ export default function MatchAnalytics() {
         intensityScore={activePlayer.performanceScore || 78}
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        onExportPdf={handleExportPdf}
+        isExportingPdf={isExportingPdf}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+      <main ref={analyticsMainRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
         {/* 4 Players Horizontal Grid */}
         <PlayerSelector
           players={playersList}

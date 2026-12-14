@@ -16,7 +16,9 @@ import {
   Video,
   ChevronDown,
   Check,
-  MoreVertical
+  MoreVertical,
+  Download,
+  Loader2
 } from 'lucide-react';
 import {
   LineChart,
@@ -32,6 +34,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { videoService, matchAnalyticsService, getAssetUrl, getVideoThumbnailUrl } from '@/lib/api';
+import { exportElementToPdf } from '@/lib/exportStatsPdf';
+import { toast } from 'sonner';
 import { VideoPlayerModal } from '@/components/dashboard/VideoPlayerModal';
 import heroCourtImg from '@/assets/hero-padel-court.jpg';
 
@@ -207,6 +211,26 @@ export default function PlayerStats() {
 
   const [videoData, setVideoData] = useState<any | null>(null);
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const statsContainerRef = useRef<HTMLDivElement>(null);
+
+  const handleExportPdf = async () => {
+    if (!statsContainerRef.current || isExportingPdf) return;
+    setIsExportingPdf(true);
+    try {
+      await exportElementToPdf(statsContainerRef.current, {
+        fileName: `spovio-stats-match-${selectedMatch.id}.pdf`,
+        title: `Player Statistics — Match #${selectedMatch.id}`,
+        subtitle: `${selectedMatch.title} • ${selectedMatch.court_name} • ${selectedMatch.dateStr}`,
+      });
+      toast.success(t('components.playerStats.exportPdfSuccess', 'PDF exported successfully'));
+    } catch (err) {
+      console.error('Failed to export stats PDF:', err);
+      toast.error(t('components.playerStats.exportPdfError', 'Failed to export PDF'));
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
 
   useEffect(() => {
     videoService.getMyVideos()
@@ -267,8 +291,8 @@ export default function PlayerStats() {
   });
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto px-4 sm:px-6">
-      <div ref={searchRef} className="relative z-30">
+    <div ref={statsContainerRef} className="space-y-6 max-w-6xl mx-auto px-4 sm:px-6">
+      <div ref={searchRef} data-pdf-ignore="true" className="relative z-30">
         <div className="rounded-2xl p-3.5 sm:p-4 bg-card border border-border/80 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1">
@@ -317,6 +341,20 @@ export default function PlayerStats() {
                 <Video size={13} />
                 <span>#{selectedMatch.id} • {selectedMatch.title}</span>
               </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleExportPdf}
+                disabled={isExportingPdf}
+                className="h-8 px-3 rounded-xl gap-1.5 text-xs font-semibold cursor-pointer"
+              >
+                {isExportingPdf ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                <span>{isExportingPdf ? t('components.playerStats.exportingPdf', 'Exporting...') : t('components.playerStats.exportPdf', 'Export PDF')}</span>
+              </Button>
             </div>
           </div>
         </div>

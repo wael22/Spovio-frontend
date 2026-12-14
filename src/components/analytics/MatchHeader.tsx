@@ -1,4 +1,4 @@
-import { ChevronLeft, Activity } from 'lucide-react';
+import { ChevronLeft, Activity, Download, Loader2 } from 'lucide-react';
 
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +11,8 @@ interface MatchHeaderProps {
   intensityScore?: number;
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
+  onExportPdf?: () => void;
+  isExportingPdf?: boolean;
 }
 
 export function MatchHeader({
@@ -19,7 +21,9 @@ export function MatchHeader({
   duration = "1h 24min",
   intensityScore = 78,
   activeTab,
-  onTabChange
+  onTabChange,
+  onExportPdf,
+  isExportingPdf = false
 }: MatchHeaderProps) {
   const navigate = useNavigate();
 
@@ -51,6 +55,22 @@ export function MatchHeader({
             </div>
 
           </div>
+
+          {onExportPdf && (
+            <button
+              type="button"
+              onClick={onExportPdf}
+              disabled={isExportingPdf}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 text-xs font-semibold shadow-sm transition-colors cursor-pointer shrink-0"
+            >
+              {isExportingPdf ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
+              <span>{isExportingPdf ? 'Export...' : 'Export PDF'}</span>
+            </button>
+          )}
         </div>
 
         {/* Row 2: Statistics Categories Selection Tabs embedded in topbar */}
