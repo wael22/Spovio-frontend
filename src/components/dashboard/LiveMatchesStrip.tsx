@@ -32,7 +32,7 @@ function LiveFrame({ m, now, interactive }: { m: LiveMatch; now: number; interac
 }
 
 /** Lives auxquels le joueur est invité : cartes en tête de Mes vidéos ; au clic, fenêtre du direct (design organisateur) + partage. */
-export function LiveMatchesStrip() {
+export function LiveMatchesStrip({ refreshKey = 0 }: { refreshKey?: number }) {
   const [matches, setMatches] = useState<LiveMatch[]>([])
   const [openToken, setOpenToken] = useState<string | null>(null)
   const [shareToken, setShareToken] = useState<string | null>(null)   // partage depuis le menu ⋮ ou depuis la fenêtre du direct
@@ -43,9 +43,11 @@ export function LiveMatchesStrip() {
       .then(({ data }) => { if (alive) setMatches(data.matches || []) })
       .catch(() => { /* pas de live : rien à afficher */ })
     load()
+    // juste après un lancement : on recharge vite, le direct met quelques secondes à démarrer
+    const quick = refreshKey ? [2000, 6000, 12000].map((ms) => setTimeout(load, ms)) : []
     const t = setInterval(load, 20_000)            // apparaît au début du match, disparaît à la fin
-    return () => { alive = false; clearInterval(t) }
-  }, [])
+    return () => { alive = false; clearInterval(t); quick.forEach(clearTimeout) }
+  }, [refreshKey])
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
   const open = matches.find((m) => m.token === openToken) || null   // match terminé -> la fenêtre se ferme
   const sharing = matches.find((m) => m.token === shareToken) || null

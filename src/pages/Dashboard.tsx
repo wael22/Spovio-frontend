@@ -64,13 +64,15 @@ const Dashboard = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const { startTutorial } = useTutorialContext();  const [searchQuery, setSearchQuery] = useState("");
+  const { startTutorial } = useTutorialContext();
+  const [searchQuery, setSearchQuery] = useState("");
   const [isRecordingModalOpen, setIsRecordingModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isQRScannerOpen, setIsQRScannerOpen] = useState(false);
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDirectRecordingModalOpen, setIsDirectRecordingModalOpen] = useState(false);
+  const [liveRefresh, setLiveRefresh] = useState(0); // +1 => la carte du live se recharge tout de suite
   const [selectedVideo, setSelectedVideo] = useState<any | null>(null);
   const [videos, setVideos] = useState<any[]>([]);
   const [activeRecording, setActiveRecording] = useState<any>(null);
@@ -189,6 +191,7 @@ const Dashboard = () => {
       await recordingService.stopRecording(activeRecording.recording_id);
       toast.success(t("toasts.recordingStopped"));
       setActiveRecording(null);
+      setLiveRefresh((k) => k + 1); // la carte du live disparaît tout de suite
 
       // Refresh videos after stopping
       const response = await videoService.getMyVideos();
@@ -579,7 +582,7 @@ const Dashboard = () => {
             animate="visible"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
           >
-            <LiveMatchesStrip />{/* lives auxquels le joueur est invité : en tête de la grille */}
+            <LiveMatchesStrip refreshKey={liveRefresh} />{/* lives en cours : le sien et ceux où le joueur est invité */}
             {displayVideos.map((video, index) => {
               const matchKey = getMatchKey(video);
               const matchVideos = videos
@@ -658,6 +661,7 @@ const Dashboard = () => {
         onRecordingStarted={async (session) => {
           // Set immediately for instant UI feedback
           setActiveRecording(session);
+          setLiveRefresh((k) => k + 1); // le live apparaît dans Mes vidéos sans recharger la page
           // Also fetch to get full recording details from server
           setTimeout(fetchActiveRecording, 1000);
         }}
@@ -676,6 +680,7 @@ const Dashboard = () => {
         }}
         onRecordingStarted={async (session) => {
           setActiveRecording(session);
+          setLiveRefresh((k) => k + 1); // le live apparaît dans Mes vidéos sans recharger la page
           setTimeout(fetchActiveRecording, 1000);
         }}
       />
