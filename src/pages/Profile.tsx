@@ -8,8 +8,12 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import {
-  Loader2, User, Key, Camera, Mail, Phone, Save, X, Shield, Lock
+  Loader2, User, Key, Camera, Mail, Phone, Save, X, Shield, Lock,
+  Download, Trash2, AlertTriangle
 } from "lucide-react";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
+} from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { authService, getAssetUrl } from "@/lib/api";
@@ -20,7 +24,7 @@ import { ArrowLeft } from "lucide-react";
 const Profile = () => {
   const { toast } = useToast();
   const { t } = useTranslation();
-  const { user, fetchUser } = useAuth();
+  const { user, fetchUser, logout } = useAuth();
   const navigate = useNavigate();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -100,6 +104,74 @@ const Profile = () => {
   const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Droits du joueur (RGPD) : télécharger ses données / supprimer son compte
+  const [isExporting, setIsExporting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteForm, setDeleteForm] = useState({ confirm: "", password: "", code: "" });
+
+  const handleExportData = async () => {
+    try {
+      setIsExporting(true);
+      const response = await authService.exportMyData();
+      const blob = response.data instanceof Blob
+        ? response.data
+        : new Blob([JSON.stringify(response.data, null, 2)], { type: "application/json" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `spovio-mes-donnees-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast({ title: "Données téléchargées", description: "Le fichier contient toutes les données de votre compte." });
+    } catch {
+      toast({ title: "Erreur", description: "Impossible de télécharger vos données. Réessayez plus tard.", variant: "destructive" });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const deleteErrorMessages: Record<string, string> = {
+    confirmation_required: "Tapez SUPPRIMER pour confirmer.",
+    incorrect_password: "Mot de passe incorrect.",
+    invalid_2fa_code: "Code de double authentification incorrect.",
+    recording_in_progress: "Arrêtez votre enregistrement en cours avant de supprimer votre compte.",
+    role_not_allowed: "Pour supprimer ce type de compte, contactez le support.",
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteForm.confirm.trim().toUpperCase() !== "SUPPRIMER") {
+      toast({ title: "Confirmation requise", description: deleteErrorMessages.confirmation_required, variant: "destructive" });
+      return;
+    }
+    try {
+      setIsDeleting(true);
+      await authService.deleteMyAccount({
+        confirm: deleteForm.confirm.trim(),
+        password: deleteForm.password,
+        two_factor_code: deleteForm.code || undefined,
+      });
+      setDeleteOpen(false);
+      toast({ title: "Compte supprimé", description: "Votre compte et vos vidéos ont été supprimés." });
+      await logout();  // vide aussi user et token du navigateur
+      localStorage.removeItem("spovio_cached_videos");
+      localStorage.removeItem("pending_share_token");
+      window.location.href = "/";
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
+      const code = error.response?.data?.error;
+      toast({
+        title: "Suppression impossible",
+        description: deleteErrorMessages[code] || error.response?.data?.message || "Une erreur est survenue. Réessayez plus tard.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleAvatarClick = () => {
     fileInputRef.current?.click();
@@ -743,8 +815,139 @@ const Profile = () => {
               </motion.form>
             )}
           </motion.div>
+
+          {/* Mes données (RGPD) */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="bg-card border border-border/50 rounded-2xl p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Download className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold">Mes données</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Téléchargez une copie de toutes les données de votre compte (profil, vidéos, clubs, crédits…).
+                  </p>
+                </div>
+              </div>
+              <Button variant="outline" onClick={handleExportData} disabled={isExporting}>
+                {isExporting ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4 mr-2" />
+                )}
+                Télécharger mes données
+              </Button>
+            </div>
+          </motion.div>
+
+          {/* Supprimer mon compte (joueurs uniquement) */}
+          {user?.role === "player" && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              className="bg-card border border-destructive/40 rounded-2xl p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5 text-destructive" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold">Supprimer mon compte</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Suppression définitive de votre compte, de vos vidéos et de vos clips. Cette action est irréversible.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    setDeleteForm({ confirm: "", password: "", code: "" });
+                    setDeleteOpen(true);
+                  }}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Supprimer mon compte
+                </Button>
+              </div>
+            </motion.div>
+          )}
         </div>
       </div>
+
+      <Dialog open={deleteOpen} onOpenChange={(open) => !isDeleting && setDeleteOpen(open)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="w-5 h-5" />
+              Supprimer définitivement mon compte
+            </DialogTitle>
+            <DialogDescription>
+              Votre compte sera anonymisé et vos vidéos, clips et partages seront supprimés. Vous ne pourrez plus
+              vous reconnecter. Pensez à télécharger vos données avant.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Tapez SUPPRIMER pour confirmer</label>
+              <Input
+                value={deleteForm.confirm}
+                onChange={(e) => setDeleteForm({ ...deleteForm, confirm: e.target.value })}
+                placeholder="SUPPRIMER"
+                className="bg-background/50"
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Mot de passe</label>
+              <Input
+                type="password"
+                value={deleteForm.password}
+                onChange={(e) => setDeleteForm({ ...deleteForm, password: e.target.value })}
+                className="bg-background/50"
+                autoComplete="current-password"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Code de double authentification (si activée)</label>
+              <Input
+                value={deleteForm.code}
+                onChange={(e) => setDeleteForm({ ...deleteForm, code: e.target.value })}
+                placeholder="123456"
+                inputMode="numeric"
+                className="bg-background/50"
+                autoComplete="one-time-code"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)} disabled={isDeleting}>
+              Annuler
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteAccount}
+              disabled={isDeleting || deleteForm.confirm.trim().toUpperCase() !== "SUPPRIMER"}
+            >
+              {isDeleting ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Trash2 className="w-4 h-4 mr-2" />
+              )}
+              Supprimer définitivement
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
