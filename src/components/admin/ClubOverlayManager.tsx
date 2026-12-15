@@ -110,12 +110,13 @@ interface FormData {
 }
 
 const CAMERA_RESOLUTIONS = [
-    { label: '16:9 — HD (1920×1080)', ratio: '56.25%', tag: '16:9' },
-    { label: '16:9 — 720p (1280×720)', ratio: '56.25%', tag: '16:9' },
-    { label: '4:3 — Standard (1280×960)', ratio: '75%', tag: '4:3' },
-    { label: '4:3 — VGA (640×480)', ratio: '75%', tag: '4:3' },
-    { label: '1:1 — Carré (1080×1080)', ratio: '100%', tag: '1:1' },
-    { label: '9:16 — Vertical (1080×1920)', ratio: '177.78%', tag: '9:16' },
+    { label: '16:9 — 4K UHD (3840×2160)', aspect: '16 / 9', tag: '4K' },
+    { label: '16:9 — HD (1920×1080)', aspect: '16 / 9', tag: '16:9' },
+    { label: '16:9 — 720p (1280×720)', aspect: '16 / 9', tag: '16:9' },
+    { label: '4:3 — Standard (1280×960)', aspect: '4 / 3', tag: '4:3' },
+    { label: '4:3 — VGA (640×480)', aspect: '4 / 3', tag: '4:3' },
+    { label: '1:1 — Carré (1080×1080)', aspect: '1 / 1', tag: '1:1' },
+    { label: '9:16 — Vertical (1080×1920)', aspect: '9 / 16', tag: '9:16' },
 ];
 
 const OVERLAY_PRESETS = [
@@ -133,7 +134,7 @@ const ClubOverlayManager: React.FC<ClubOverlayManagerProps> = ({ club, isOpen, o
     const [editingOverlay, setEditingOverlay] = useState<Overlay | { new: boolean } | null>(null);
     const [formData, setFormData] = useState<FormData>(getInitialFormData());
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [selectedResolution, setSelectedResolution] = useState(CAMERA_RESOLUTIONS[0]);
+    const [selectedResolution, setSelectedResolution] = useState(CAMERA_RESOLUTIONS[1]);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     function getInitialFormData(): FormData {
@@ -459,86 +460,92 @@ const ClubOverlayManager: React.FC<ClubOverlayManagerProps> = ({ club, isOpen, o
                     </div>
 
                     {/* COLONNE DROITE: Prévisualisation Vidéo */}
-                    <div className="flex-1 bg-black flex flex-col items-center justify-center p-8 relative overflow-hidden">
+                    <div className="flex-1 min-w-0 min-h-0 bg-black flex flex-col items-center p-6 relative overflow-y-auto">
                         <div className="absolute inset-0 bg-gradient-to-br from-gray-900 to-black pointer-events-none" />
 
-                        {/* Resolution Selector */}
-                        <div className="z-10 mb-4 flex items-center gap-3 flex-wrap justify-center">
-                            <span className="text-gray-400 text-sm font-medium">📷 Résolution caméra :</span>
-                            <div className="flex gap-2 flex-wrap justify-center">
-                                {CAMERA_RESOLUTIONS.map((res) => (
-                                    <button
-                                        key={res.label}
-                                        onClick={() => setSelectedResolution(res)}
-                                        className={`px-3 py-1 rounded-full text-xs font-mono border transition-all ${selectedResolution.label === res.label
-                                            ? 'bg-blue-600 border-blue-500 text-white'
-                                            : 'border-gray-600 text-gray-400 hover:border-blue-500 hover:text-white'
-                                            }`}
-                                    >
-                                        {res.tag} — {res.label.split('(')[1]?.replace(')', '') || ''}
-                                    </button>
+                        <div className="w-full flex flex-col items-center my-auto z-10">
+                            {/* Resolution Selector */}
+                            <div className="mb-4 flex items-center gap-3 flex-wrap justify-center">
+                                <span className="text-gray-400 text-sm font-medium">📷 Résolution caméra :</span>
+                                <div className="flex gap-2 flex-wrap justify-center">
+                                    {CAMERA_RESOLUTIONS.map((res) => (
+                                        <button
+                                            key={res.label}
+                                            onClick={() => setSelectedResolution(res)}
+                                            className={`px-3 py-1 rounded-full text-xs font-mono border transition-all ${selectedResolution.label === res.label
+                                                ? 'bg-blue-600 border-blue-500 text-white'
+                                                : 'border-gray-600 text-gray-400 hover:border-blue-500 hover:text-white'
+                                                }`}
+                                        >
+                                            {res.tag} — {res.label.split('(')[1]?.replace(')', '') || ''}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <h3 className="mb-3 text-gray-400 font-medium flex items-center gap-2">
+                                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                                Prévisualisation — {selectedResolution.label}
+                            </h3>
+
+                            <div
+                                className={`relative rounded-lg border border-gray-700 shadow-2xl overflow-hidden ${
+                                    selectedResolution.tag === '9:16' || selectedResolution.tag === '1:1'
+                                        ? 'h-[50vh] w-auto'
+                                        : 'w-full max-w-2xl'
+                                }`}
+                                style={{
+                                    aspectRatio: selectedResolution.aspect,
+                                    background: 'repeating-conic-gradient(#374151 0% 25%, #1f2937 0% 50%) 0 0 / 32px 32px'
+                                }}
+                            >
+                                <div className="absolute inset-0 flex items-center justify-center text-gray-600 dark:text-gray-400 font-bold text-3xl select-none">
+                                    VIDEO PADEL
+                                </div>
+
+                                {/* Overlay en cours d'édition */}
+                                {editingOverlay && formData.image_url && (
+                                    <OverlayImage
+                                        src={formData.image_url}
+                                        alt="Preview"
+                                        style={{
+                                            position: 'absolute',
+                                            left: `${formData.position_x}%`,
+                                            top: `${formData.position_y}%`,
+                                            width: `${formData.width}%`,
+                                            opacity: formData.opacity,
+                                            transition: 'all 0.15s ease',
+                                            outline: '2px dashed yellow',
+                                            zIndex: 50
+                                        }}
+                                    />
+                                )}
+
+                                {/* Tous les overlays actifs (mode liste) */}
+                                {!editingOverlay && overlays.map(ov => ov.is_active && (
+                                    <OverlayImage
+                                        key={ov.id}
+                                        src={ov.image_url}
+                                        alt={ov.name}
+                                        title={`${ov.name} — ${ov.width}% de largeur`}
+                                        style={{
+                                            position: 'absolute',
+                                            left: `${ov.position_x}%`,
+                                            top: `${ov.position_y}%`,
+                                            width: `${ov.width}%`,
+                                            opacity: ov.opacity,
+                                            zIndex: 10
+                                        }}
+                                    />
                                 ))}
                             </div>
+
+                            <p className="mt-4 text-sm text-gray-400 max-w-md text-center">
+                                {editingOverlay
+                                    ? "Ajustez les curseurs pour positionner l'overlay en temps réel"
+                                    : "Aperçu de tous les overlays actifs sur la vidéo"}
+                            </p>
                         </div>
-
-                        <h3 className="mb-3 text-gray-400 font-medium z-10 flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                            Prévisualisation — {selectedResolution.label}
-                        </h3>
-
-                        <div
-                            className="relative w-full max-w-2xl rounded-lg border border-gray-700 shadow-2xl overflow-hidden z-10"
-                            style={{
-                                paddingBottom: selectedResolution.ratio,
-                                background: 'repeating-conic-gradient(#374151 0% 25%, #1f2937 0% 50%) 0 0 / 32px 32px'
-                            }}
-                        >
-                            <div className="absolute inset-0 flex items-center justify-center text-gray-600 dark:text-gray-400 font-bold text-3xl select-none">
-                                VIDEO PADEL
-                            </div>
-
-                            {/* Overlay en cours d'édition */}
-                            {editingOverlay && formData.image_url && (
-                                <OverlayImage
-                                    src={formData.image_url}
-                                    alt="Preview"
-                                    style={{
-                                        position: 'absolute',
-                                        left: `${formData.position_x}%`,
-                                        top: `${formData.position_y}%`,
-                                        width: `${formData.width}%`,
-                                        opacity: formData.opacity,
-                                        transition: 'all 0.15s ease',
-                                        outline: '2px dashed yellow',
-                                        zIndex: 50
-                                    }}
-                                />
-                            )}
-
-                            {/* Tous les overlays actifs (mode liste) */}
-                            {!editingOverlay && overlays.map(ov => ov.is_active && (
-                                <OverlayImage
-                                    key={ov.id}
-                                    src={ov.image_url}
-                                    alt={ov.name}
-                                    title={`${ov.name} — ${ov.width}% de largeur`}
-                                    style={{
-                                        position: 'absolute',
-                                        left: `${ov.position_x}%`,
-                                        top: `${ov.position_y}%`,
-                                        width: `${ov.width}%`,
-                                        opacity: ov.opacity,
-                                        zIndex: 10
-                                    }}
-                                />
-                            ))}
-                        </div>
-
-                        <p className="mt-4 text-sm text-gray-400 max-w-md text-center z-10">
-                            {editingOverlay
-                                ? "Ajustez les curseurs pour positionner l'overlay en temps réel"
-                                : "Aperçu de tous les overlays actifs sur la vidéo"}
-                        </p>
                     </div>
                 </div>
             </DialogContent>

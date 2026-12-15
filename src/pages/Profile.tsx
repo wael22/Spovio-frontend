@@ -109,7 +109,7 @@ const Profile = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteForm, setDeleteForm] = useState({ confirm: "", password: "", code: "" });
+  const [deleteForm, setDeleteForm] = useState({ confirm: "", password: "" });
 
   const handleExportData = async () => {
     try {
@@ -137,7 +137,6 @@ const Profile = () => {
   const deleteErrorMessages: Record<string, string> = {
     confirmation_required: "Tapez SUPPRIMER pour confirmer.",
     incorrect_password: "Mot de passe incorrect.",
-    invalid_2fa_code: "Code de double authentification incorrect.",
     recording_in_progress: "Arrêtez votre enregistrement en cours avant de supprimer votre compte.",
     role_not_allowed: "Pour supprimer ce type de compte, contactez le support.",
   };
@@ -152,7 +151,6 @@ const Profile = () => {
       await authService.deleteMyAccount({
         confirm: deleteForm.confirm.trim(),
         password: deleteForm.password,
-        two_factor_code: deleteForm.code || undefined,
       });
       setDeleteOpen(false);
       toast({ title: "Compte supprimé", description: "Votre compte et vos vidéos ont été supprimés." });
@@ -869,7 +867,7 @@ const Profile = () => {
                 <Button
                   variant="destructive"
                   onClick={() => {
-                    setDeleteForm({ confirm: "", password: "", code: "" });
+                    setDeleteForm({ confirm: "", password: "" });
                     setDeleteOpen(true);
                   }}
                 >
@@ -914,17 +912,6 @@ const Profile = () => {
                 onChange={(e) => setDeleteForm({ ...deleteForm, password: e.target.value })}
                 className="bg-background/50"
                 autoComplete="current-password"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Code de double authentification (si activée)</label>
-              <Input
-                value={deleteForm.code}
-                onChange={(e) => setDeleteForm({ ...deleteForm, code: e.target.value })}
-                placeholder="123456"
-                inputMode="numeric"
-                className="bg-background/50"
-                autoComplete="one-time-code"
               />
             </div>
           </div>
