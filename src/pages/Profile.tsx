@@ -110,6 +110,8 @@ const Profile = () => {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteForm, setDeleteForm] = useState({ confirm: "", password: "", code: "" });
+  // Champ 2FA : seulement si le compte a la double authentification (ou si le serveur la demande)
+  const [needs2fa, setNeeds2fa] = useState(false);
 
   const handleExportData = async () => {
     try {
@@ -163,6 +165,9 @@ const Profile = () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       const code = error.response?.data?.error;
+      if (code === "invalid_2fa_code") {
+        setNeeds2fa(true);
+      }
       toast({
         title: "Suppression impossible",
         description: deleteErrorMessages[code] || error.response?.data?.message || "Une erreur est survenue. Réessayez plus tard.",
@@ -870,6 +875,7 @@ const Profile = () => {
                   variant="destructive"
                   onClick={() => {
                     setDeleteForm({ confirm: "", password: "", code: "" });
+                    setNeeds2fa(!!user?.two_factor_enabled);
                     setDeleteOpen(true);
                   }}
                 >
@@ -916,17 +922,19 @@ const Profile = () => {
                 autoComplete="current-password"
               />
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Code de double authentification (si activée)</label>
-              <Input
-                value={deleteForm.code}
-                onChange={(e) => setDeleteForm({ ...deleteForm, code: e.target.value })}
-                placeholder="123456"
-                inputMode="numeric"
-                className="bg-background/50"
-                autoComplete="one-time-code"
-              />
-            </div>
+            {needs2fa && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Code de double authentification</label>
+                <Input
+                  value={deleteForm.code}
+                  onChange={(e) => setDeleteForm({ ...deleteForm, code: e.target.value })}
+                  placeholder="123456"
+                  inputMode="numeric"
+                  className="bg-background/50"
+                  autoComplete="one-time-code"
+                />
+              </div>
+            )}
           </div>
 
           <DialogFooter className="gap-2">
