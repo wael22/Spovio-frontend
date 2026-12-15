@@ -94,7 +94,18 @@ const Profile = () => {
     phone: user?.phone || "",
     email: user?.email || "",
   });
-
+  // Remplir le formulaire quand le compte est chargé (le backend envoie « name » et « phone_number »)
+  useEffect(() => {
+    if (user) {
+      const parts = (user.name || "").trim().split(" ");
+      setFormData({
+        first_name: parts[0] || "",
+        last_name: parts.slice(1).join(" "),
+        phone: user.phone_number || user.phone || "",
+        email: user.email || "",
+      });
+    }
+  }, [user]);
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
@@ -632,8 +643,7 @@ const Profile = () => {
                 <Avatar className="w-32 h-32 border-4 border-background shadow-xl">
                   <AvatarImage src={getAssetUrl(user?.avatar || '')} className="object-cover" />
                   <AvatarFallback className="text-4xl bg-primary/10 text-primary">
-                    {user?.first_name?.[0]}
-                    {user?.last_name?.[0]}
+                    {(user?.name || "").split(" ").map((p: string) => p[0]).join("").slice(0, 2).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 <button
@@ -655,8 +665,8 @@ const Profile = () => {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="text-2xl font-bold">
-                      {user?.first_name} {user?.last_name}
-                    </h2>
+                      {user?.name}
+                                          </h2>
                     <div className="flex items-center gap-2 text-muted-foreground mt-1">
                       <Shield className="w-4 h-4 text-neon-green" />
                       <span className="text-sm">{t('pages.profile.verifiedPlayer')}</span>
