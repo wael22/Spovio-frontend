@@ -313,6 +313,7 @@ export const supportService = {
     getMyMessages: () => api.get('/support/messages'),
     getAllMessages: (params: any) => api.get('/support/admin/messages', { params }),
     updateMessage: (messageId: string, data: any) => api.patch(`/support/admin/messages/${messageId}`, data),
+    removeVideoForRequest: (messageId: string | number, data: any = {}) => api.post(`/support/admin/messages/${messageId}/remove-video`, data),
 };
 
 // Notification Service

@@ -12,8 +12,18 @@ import {
     CheckCircle,
     AlertCircle,
     X,
+    Trash2,
     Image as ImageIcon
 } from 'lucide-react';
+
+// Sujet envoyé par le bouton « Demander le retrait » : « Demande de retrait – vidéo #ID » ou « clip #ID »
+const RETRAIT_RE = /Demande de retrait\s*[–-]\s*(vid[ée]o|clip)\s*#(\d+)/i;
+
+const getRemovalTarget = (subject: string) => {
+    const m = RETRAIT_RE.exec(subject || '');
+    if (!m) return null;
+    return { kind: m[1].toLowerCase() === 'clip' ? 'clip' : 'vidéo', id: m[2] };
+};
 
 interface SupportMessage {
     id: string;
@@ -36,6 +46,10 @@ const SupportManagement: React.FC = () => {
     const [response, setResponse] = useState('');
     const [updating, setUpdating] = useState(false);
     const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+    const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+    const [removeResponse, setRemoveResponse] = useState('');
+    const [removing, setRemoving] = useState(false);
 
     useEffect(() => {
         loadMessages();
@@ -90,6 +104,39 @@ const SupportManagement: React.FC = () => {
         }
     };
 
+    // Demande de retrait : supprime la vidéo (tous les angles du match) ou le clip, répond et résout
+    const handleRemoveVideo = async (messageId: string) => {
+        try {
+            setRemoving(true);
+            setError('');
+            setSuccess('');
+            const result = await supportService.removeVideoForRequest(messageId, {
+                admin_response: removeResponse.trim() || undefined
+            });
+            const removed = result.data?.removed_ids?.length || 0;
+            const failed = result.data?.bunny_failed?.length || 0;
+            setSuccess(
+                removed === 0
+                    ? 'Déjà retiré : la demande est passée en résolu.'
+                    : `Retiré (${removed} élément${removed > 1 ? 's' : ''}). Le demandeur et le propriétaire ont été prévenus.` +
+                      (failed ? ` Attention : ${failed} fichier(s) Bunny à supprimer à la main (voir les logs).` : '')
+            );
+            setConfirmRemoveId(null);
+            setRemoveResponse('');
+            loadMessages();
+        } catch (err: any) {
+            const code = err.response?.data?.error;
+            setError(
+                code === 'video_not_found' ? 'Vidéo introuvable.'
+                    : code === 'not_a_removal_request' ? "Ce message n'est pas une demande de retrait."
+                    : err.response?.status === 403 ? 'Réservé au super-admin.'
+                    : 'Erreur lors de la suppression'
+            );
+        } finally {
+            setRemoving(false);
+        }
+    };
+
     const getStatusBadge = (status: string) => {
         const badges = {
             pending: { color: 'bg-yellow-100 text-yellow-800 dark:text-yellow-200', icon: Clock, label: 'En attente' },
@@ -133,6 +180,12 @@ const SupportManagement: React.FC = () => {
             {error && (
                 <Alert variant="destructive">
                     <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            )}
+
+            {success && (
+                <Alert>
+                    <AlertDescription>{success}</AlertDescription>
                 </Alert>
             )}
 
@@ -222,6 +275,65 @@ const SupportManagement: React.FC = () => {
                                             </div>
                                         </div>
                                     )}
+
+                                    {/* Demande de retrait : bouton « Supprimer la vidéo » */}
+                                    {(() => {
+                                        const target = getRemovalTarget(msg.subject);
+                                        if (!target || msg.status === 'resolved' || msg.status === 'closed') return null;
+                                        return confirmRemoveId === msg.id ? (
+                                            <div className="space-y-3 mb-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 p-4 rounded">
+                                                <div className="flex items-center justify-between">
+                                                    <h4 className="font-medium text-red-900 dark:text-red-100">
+                                                        Supprimer {target.kind === 'clip' ? 'le clip' : 'la vidéo'} #{target.id} ?
+                                                    </h4>
+                                                    <button onClick={() => setConfirmRemoveId(null)}>
+                                                        <X className="h-4 w-4" />
+                                                    </button>
+                                                </div>
+                                                <p className="text-sm text-red-800 dark:text-red-200">
+                                                    {target.kind === 'clip'
+                                                        ? 'Le clip sera supprimé, avec son fichier chez Bunny.'
+                                                        : 'Tous les angles de ce match seront retirés, avec leurs fichiers chez Bunny.'}{' '}
+                                                    Le demandeur et le propriétaire seront prévenus. Action définitive.
+                                                </p>
+                                                <Textarea
+                                                    value={removeResponse}
+                                                    onChange={(e) => setRemoveResponse(e.target.value)}
+                                                    placeholder="Réponse au demandeur (facultatif, un texte par défaut est envoyé sinon)"
+                                                    rows={3}
+                                                />
+                                                <div className="flex gap-2">
+                                                    <Button
+                                                        onClick={() => handleRemoveVideo(msg.id)}
+                                                        disabled={removing}
+                                                        variant="destructive"
+                                                        size="sm"
+                                                    >
+                                                        {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Confirmer la suppression'}
+                                                    </Button>
+                                                    <Button
+                                                        onClick={() => setConfirmRemoveId(null)}
+                                                        disabled={removing}
+                                                        variant="outline"
+                                                        size="sm"
+                                                    >
+                                                        Annuler
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="mb-3">
+                                                <Button
+                                                    onClick={() => { setConfirmRemoveId(msg.id); setRemoveResponse(''); }}
+                                                    variant="destructive"
+                                                    size="sm"
+                                                >
+                                                    <Trash2 className="h-4 w-4 mr-1" />
+                                                    Supprimer {target.kind === 'clip' ? 'le clip' : 'la vidéo'} #{target.id}
+                                                </Button>
+                                            </div>
+                                        );
+                                    })()}
 
                                     {msg.admin_response ? (
                                         <div className="bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-3 mb-3">
