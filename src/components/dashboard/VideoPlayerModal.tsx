@@ -41,7 +41,9 @@ import {
   MoreHorizontal,
   Sparkles,
   Clock,
+  Flag,
 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "react-i18next";
 import { VideoClipEditor } from "./VideoClipEditor";
 import { toast } from "sonner";
@@ -49,6 +51,7 @@ import { getMatchKey, getCleanVideoTitle } from "@/lib/videoUtils";
 import {
   clipService,
   videoService,
+  supportService,
   ServeSegment,
   VideoSegmentsResponse,
   VideoSegmentsSummary,
@@ -539,6 +542,39 @@ export function VideoPlayerModal({
     setCurrentVideo(companion);
   };
 
+  // Demande de retrait (RGPD) : envoyée au support de l'admin, priorité haute
+  const [removalOpen, setRemovalOpen] = useState(false);
+  const [removalReason, setRemovalReason] = useState("");
+  const [removalSending, setRemovalSending] = useState(false);
+
+  const handleSendRemovalRequest = async () => {
+    if (!currentVideo) return;
+    setRemovalSending(true);
+    try {
+      const kind = isClip ? "clip" : "vidéo";
+      const lines = [
+        `Demande de retrait d'une ${kind} (droit d'opposition / effacement).`,
+        `${isClip ? "Clip" : "Vidéo"} #${currentVideo.id} : ${currentVideo.title || "sans titre"}`,
+        currentVideo.match_session_id ? `Match : ${currentVideo.match_session_id} (caméra ${currentVideo.camera_index || 1})` : "",
+        currentVideo.court_name ? `Terrain : ${currentVideo.court_name}` : "",
+        `Motif : ${removalReason.trim() || "non précisé"}`,
+      ].filter(Boolean);
+      const form = new FormData();
+      form.append("subject", `Demande de retrait – ${kind} #${currentVideo.id}`);
+      form.append("message", lines.join("\n"));
+      form.append("priority", "high");
+      await supportService.createMessage(form);
+      toast.success("Demande de retrait envoyée. L'équipe Spovio va la traiter rapidement.");
+      setRemovalOpen(false);
+      setRemovalReason("");
+    } catch (err: any) {
+      console.error("[VideoPlayer] Removal request error:", err);
+      toast.error(err?.response?.data?.error || "Impossible d'envoyer la demande. Réessayez plus tard.");
+    } finally {
+      setRemovalSending(false);
+    }
+  };
+
   // Download handler
   const handleDownloadCurrent = async () => {
     if (!currentVideo) return;
@@ -962,6 +998,11 @@ export function VideoPlayerModal({
                     <span>{isMuted || volume === 0 ? "Activer le son" : "Couper le son"}</span>
                   </DropdownMenuItem>
 
+                  <DropdownMenuItem onClick={() => setRemovalOpen(true)} className="gap-2 text-rose-600 dark:text-rose-400">
+                    <Flag className="h-4 w-4" />
+                    <span>Demander le retrait</span>
+                  </DropdownMenuItem>
+
                   {isMultiAngle && (
                     <>
                       <DropdownMenuSeparator />
@@ -1109,6 +1150,18 @@ export function VideoPlayerModal({
                       </span>
                     </Button>
                   )}
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRemovalOpen(true)}
+                    title="Vous apparaissez dans cette vidéo et souhaitez qu'elle soit retirée ?"
+                    className="gap-1.5 h-9 text-sm px-3 min-w-0 text-rose-600 hover:text-rose-700 dark:text-rose-400"
+                  >
+                    <Flag className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Demander le retrait</span>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -1669,6 +1722,48 @@ export function VideoPlayerModal({
                   {t("modals.videoPlayer.confirmClipBtn", "Créer le highlight")}
                 </>
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Demande de retrait (RGPD) */}
+      <Dialog
+        open={removalOpen}
+        onOpenChange={(open) => {
+          if (!open && !removalSending) setRemovalOpen(false);
+        }}
+      >
+        <DialogContent className="max-w-[92vw] sm:max-w-md p-6 rounded-2xl z-[70]">
+          <DialogHeader className="space-y-2 text-left">
+            <DialogTitle className="flex items-center gap-2">
+              <Flag className="h-5 w-5 text-rose-500" />
+              Demander le retrait de {isClip ? "ce clip" : "cette vidéo"}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Vous apparaissez dans {isClip ? "ce clip" : "cette vidéo"} et ne souhaitez pas qu'{isClip ? "il" : "elle"} soit conservé{isClip ? "" : "e"} ou partagé{isClip ? "" : "e"} ?
+              Votre demande est envoyée à l'équipe Spovio, qui la traite rapidement.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label htmlFor="removal-reason" className="text-sm font-medium">Motif (facultatif)</label>
+            <Textarea
+              id="removal-reason"
+              value={removalReason}
+              onChange={(e) => setRemovalReason(e.target.value)}
+              placeholder="Ex. : je n'ai pas donné mon accord pour être filmé"
+              rows={3}
+              maxLength={1000}
+              className="resize-none"
+            />
+          </div>
+          <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2 sm:justify-end">
+            <Button type="button" variant="outline" disabled={removalSending} onClick={() => setRemovalOpen(false)}>
+              Annuler
+            </Button>
+            <Button type="button" variant="destructive" disabled={removalSending} onClick={handleSendRemovalRequest} className="gap-1.5">
+              {removalSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flag className="h-4 w-4" />}
+              Envoyer la demande
             </Button>
           </DialogFooter>
         </DialogContent>

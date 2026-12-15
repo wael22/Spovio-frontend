@@ -68,6 +68,8 @@ const DirectRecordingModal = ({ isOpen, onClose, onRecordingStarted, onVideoClai
     const [teamB, setTeamB] = useState("");
     const [scoreMode, setScoreMode] = useState("ADV 9+STB");
     const [aiAnalyticsRequested, setAiAnalyticsRequested] = useState(false);
+    // Les autres joueurs doivent être prévenus qu'ils seront filmés (RGPD)
+    const [playersInformed, setPlayersInformed] = useState(false);
 
     useEffect(() => {
         if (isOpen && initialQrCode) {
@@ -93,6 +95,7 @@ const DirectRecordingModal = ({ isOpen, onClose, onRecordingStarted, onVideoClai
                 setTeamB("");
                 setScoreMode("ADV 9+STB");
                 setAiAnalyticsRequested(false);
+                setPlayersInformed(false);
                 setError("");
                 setStarting(false);
                 setValidating(false);
@@ -177,6 +180,11 @@ const DirectRecordingModal = ({ isOpen, onClose, onRecordingStarted, onVideoClai
     const handleStartRecording = async () => {
         if (!scannedData || !qrCode) return;
 
+        if (!playersInformed) {
+            toast.error("Confirmez avoir prévenu les autres joueurs qu'ils seront filmés.");
+            return;
+        }
+
         if (aiAnalyticsRequested && user?.credits !== undefined && user.credits < 1) {
             toast.error("Il faut 1 crédit pour l'analyse IA (l'enregistrement seul est gratuit).");
             return;
@@ -203,6 +211,7 @@ const DirectRecordingModal = ({ isOpen, onClose, onRecordingStarted, onVideoClai
                 title: title || undefined,
                 description: description || undefined,
                 ai_analytics_requested: effectiveAiRequested,
+                players_informed: true,
                 match_config: scoreboardActive ? {
                     team_a: teamA.trim(),
                     team_b: teamB.trim(),
@@ -467,13 +476,27 @@ const DirectRecordingModal = ({ isOpen, onClose, onRecordingStarted, onVideoClai
                                     </div>
                                 </div>
 
+                                {/* Joueurs prévenus (obligatoire) */}
+                                <div className="flex items-start gap-2 p-3 rounded-xl border border-primary/30 bg-primary/5">
+                                    <input
+                                        type="checkbox"
+                                        id="direct-players-informed"
+                                        checked={playersInformed}
+                                        onChange={(e) => setPlayersInformed(e.target.checked)}
+                                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
+                                    />
+                                    <Label htmlFor="direct-players-informed" className="text-xs leading-snug cursor-pointer">
+                                        Je confirme avoir prévenu les autres joueurs qu'ils seront filmés. Chacun peut demander le retrait de la vidéo depuis le lecteur. *
+                                    </Label>
+                                </div>
+
                                 {/* Submit Actions */}
                                 <div className="flex gap-2 pt-2">
                                     <Button variant="outline" className="flex-1" onClick={() => setStep("scanning")}>
                                         <ArrowLeft className="h-4 w-4 mr-2" />
                                         {t('modals.directRecording.retry')}
                                     </Button>
-                                    <Button variant="neon" className="flex-[2] gap-2" disabled={starting || scannedData?.court.is_recording} onClick={handleStartRecording}>
+                                    <Button variant="neon" className="flex-[2] gap-2" disabled={starting || scannedData?.court.is_recording || !playersInformed} onClick={handleStartRecording}>
                                         {starting ? (
                                             <Loader2 className="h-4 w-4 animate-spin" />
                                         ) : (

@@ -66,6 +66,8 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
   const [teamB, setTeamB] = useState("");
   const [scoreMode, setScoreMode] = useState("ADV 9+STB");
   const [aiAnalyticsRequested, setAiAnalyticsRequested] = useState(false);
+  // Les autres joueurs doivent être prévenus qu'ils seront filmés (RGPD)
+  const [playersInformed, setPlayersInformed] = useState(false);
 
   // UI state
   const [clubs, setClubs] = useState<any[]>([]);
@@ -105,6 +107,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
       setTeamB("");
       setScoreMode("ADV 9+STB");
       setAiAnalyticsRequested(false);
+      setPlayersInformed(false);
 
       // Only clear QR code state if we don't have an initial one
       if (!initialQrCode) {
@@ -316,6 +319,12 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
       return;
     }
 
+    if (!playersInformed) {
+      setError("Confirmez avoir prévenu les autres joueurs qu'ils seront filmés.");
+      toast.error("Confirmez avoir prévenu les autres joueurs");
+      return;
+    }
+
     if (!user || !user.id) {
       setError("Utilisateur non authentifié");
       toast.error("Utilisateur non authentifié");
@@ -355,6 +364,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
         title: title || undefined,
         description: description || undefined,
         ai_analytics_requested: effectiveAiRequested,
+        players_informed: true,
         match_config: needsScore ? {
           team_a: teamA.trim(),
           team_b: teamB.trim(),
@@ -380,6 +390,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
       setTeamA("");
       setTeamB("");
       setScoreMode("ADV 9+STB");
+      setPlayersInformed(false);
     } catch (error: any) {
       console.error('Failed to start recording:', error);
       const errorMessage = error.response?.data?.error || 'Erreur lors du démarrage de l\'enregistrement';
@@ -718,6 +729,20 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
                 </Button>
               </div>
             </div>
+
+            {/* Joueurs prévenus (obligatoire) */}
+            <div className="flex items-start gap-2 p-3 rounded-xl border border-primary/30 bg-primary/5">
+              <input
+                type="checkbox"
+                id="players-informed"
+                checked={playersInformed}
+                onChange={(e) => setPlayersInformed(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
+              />
+              <Label htmlFor="players-informed" className="text-xs leading-snug cursor-pointer">
+                Je confirme avoir prévenu les autres joueurs qu'ils seront filmés. Chacun peut demander le retrait de la vidéo depuis le lecteur. *
+              </Label>
+            </div>
           </div>
 
           {/* Actions */}
@@ -737,6 +762,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
                 !selectedClub ||
                 !selectedCourt ||
                 !qrCode ||
+                !playersInformed ||
                 selectedCourtObj?.available === false
               }
               className="flex-1 gap-2 w-full"
