@@ -633,6 +633,8 @@ export const organizerService = {
         api.patch<{ match: MatchT }>(`/organizer/matches/${id}`, data),
     deleteMatch: (id: string | number) => api.delete(`/organizer/matches/${id}`),
     // Enregistrement réel (désactivé côté serveur tant que ORGANIZER_RECORDING_ENABLED=false)
+        getFilmingCommitment: () => api.get('/organizer/filming-commitment'),
+    acceptFilmingCommitment: () => api.post('/organizer/filming-commitment', { accept: true }),
     startRecording: (id: string | number) =>
         api.post<{ match: MatchT; credits_balance: number }>(`/organizer/matches/${id}/recording/start`, {}, { timeout: 90000 }),
     stopRecording: (id: string | number) =>

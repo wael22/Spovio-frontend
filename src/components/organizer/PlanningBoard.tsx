@@ -9,6 +9,7 @@ import { GradientButton } from "@/components/organizer/shared";
 import { AddMatchDialog } from "@/components/organizer/AddMatchDialog";
 import { MatchDetailsSheet, type RecordingActions, type RecordingConfig } from "@/components/organizer/MatchDetailsSheet";
 import { LiveMatchesBar } from "@/components/organizer/LiveMatchesBar";
+import FilmingCommitmentBanner from "@/components/organizer/FilmingCommitmentBanner";
 import { organizerService, type OrganizerMatchPatch } from "@/lib/api";
 
 type DialogState = { open: boolean; prefill?: { date?: string; court?: string; start?: number } };
@@ -262,6 +263,9 @@ export default function PlanningBoard() {
         <DayStrip selectedDate={selectedDate} onSelect={setSelectedDate} matchDates={matchDates} />
         <GradientButton className="shrink-0" disabled={courts.length === 0} onClick={() => setDialog({ open: true, prefill: { date: selectedDate } })}><Plus className="size-4" strokeWidth={3} />Ajouter un match</GradientButton>
       </header>
+
+      {/* RGPD : engagement « joueurs prévenus » (affiché tant qu'il n'est pas accepté) */}
+      <FilmingCommitmentBanner />
 
       <LiveMatchesBar matches={matches} onOpenDetails={(id) => setDetailsId(id)} actions={actions} config={recConfig} />
 
