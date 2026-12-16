@@ -180,8 +180,9 @@ export const authService = {
     superAdminVerify2FA: (data: any) => api.post('/auth/super-admin/verify-2fa', data),
     superAdminSetup2FA: (data: any) => api.post('/auth/super-admin/setup-2fa', data),
     updateProfile: (data: any) => api.put('/auth/update-profile', data),
-        exportMyData: () => api.get('/account/export', { responseType: 'blob' }),
+    exportMyData: () => api.get('/account/export', { responseType: 'blob' }),
     deleteMyAccount: (data: { confirm: string; password?: string; two_factor_code?: string }) => api.post('/account/delete', data),
+    completeProfile: (data: any) => api.post('/auth/complete-profile', data),
     updateClubInfo: (data: FormData) => api.put('/clubs/info', data, {
         headers: { 'Content-Type': 'multipart/form-data' }
     }),
