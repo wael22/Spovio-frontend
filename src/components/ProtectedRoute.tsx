@@ -2,6 +2,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import CompleteProfileGate from './CompleteProfileGate';
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
@@ -49,7 +50,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRole 
     }
 
     console.log("🔓 ProtectedRoute: Access granted");
-    return <>{children}</>;
+    return <CompleteProfileGate>{children}</CompleteProfileGate>;
 };
 
 export default ProtectedRoute;
