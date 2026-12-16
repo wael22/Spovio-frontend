@@ -152,14 +152,6 @@ export function VideoCardModern({
           </motion.div>
         )}
 
-        {/* AI Completed Badge */}
-        {aiStatus === 'completed' && !isExpired && (
-          <div className="absolute top-3 left-3 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-600/80 backdrop-blur-sm text-[11px] font-medium text-white shadow-sm">
-            <Sparkles className="h-3 w-3" />
-            {t('components.videoCard.badges.aiReady', 'Index Échanges')}
-          </div>
-        )}
-
         {/* Duration Badge */}
         <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm">
           <Clock className="h-3 w-3 text-white/80" />
@@ -174,42 +166,53 @@ export function VideoCardModern({
           </div>
         )}
 
-        {/* Shared Badge */}
-        {shared && !isExpired && (
-          <Badge className="absolute top-3 left-3 bg-accent/80 hover:bg-accent text-accent-foreground">
-            <Share2 className="h-3 w-3 mr-1" />
-            {t('components.videoCard.badges.shared')}
-          </Badge>
-        )}
+        {/* Badges en haut à gauche, les uns sous les autres (aucun ne cache l'autre) */}
+        <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5 max-w-[calc(100%-4rem)] pointer-events-none">
+          {/* AI Completed Badge */}
+          {aiStatus === 'completed' && !isExpired && (
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-600/80 backdrop-blur-sm text-[11px] font-medium text-white shadow-sm">
+              <Sparkles className="h-3 w-3" />
+              {t('components.videoCard.badges.aiReady', 'Index Échanges')}
+            </div>
+          )}
 
-        {/* Expired Badge */}
-        {isExpired && !isFailed && !isProcessing && (
-          <Badge className="absolute top-3 left-3 bg-neutral-900/90 text-neutral-300 border border-neutral-700/60 shadow-sm font-medium tracking-wide flex items-center px-2.5 py-1 backdrop-blur-md">
-            <Lock className="h-3 w-3 mr-1.5 text-neutral-400" />
-            <span>{t('components.videoCard.badges.expired')}</span>
-          </Badge>
-        )}
+          {/* Shared Badge */}
+          {shared && !isExpired && (
+            <Badge className="bg-accent/80 hover:bg-accent text-accent-foreground">
+              <Share2 className="h-3 w-3 mr-1" />
+              {t('components.videoCard.badges.shared')}
+            </Badge>
+          )}
 
-        {/* Failed Badge */}
-        {isFailed && (
-          <Badge className="absolute top-3 left-3 bg-red-600 hover:bg-red-700 text-white border-red-800">
-            {t('components.videoCard.badges.failed')}
-          </Badge>
-        )}
+          {/* Expired Badge */}
+          {isExpired && !isFailed && !isProcessing && (
+            <Badge className="bg-neutral-900/90 text-neutral-300 border border-neutral-700/60 shadow-sm font-medium tracking-wide flex items-center px-2.5 py-1 backdrop-blur-md">
+              <Lock className="h-3 w-3 mr-1.5 text-neutral-400" />
+              <span>{t('components.videoCard.badges.expired')}</span>
+            </Badge>
+          )}
 
-        {/* Processing Badge */}
-        {isProcessing && (
-          <Badge className="absolute top-3 left-3 bg-blue-500/90 hover:bg-blue-600 text-white animate-pulse">
-            {t('components.videoCard.badges.processing')}
-          </Badge>
-        )}
+          {/* Failed Badge */}
+          {isFailed && (
+            <Badge className="bg-red-600 hover:bg-red-700 text-white border-red-800">
+              {t('components.videoCard.badges.failed')}
+            </Badge>
+          )}
 
-        {/* Pending Badge */}
-        {processingStatus === 'pending' && (
-          <Badge className="absolute top-3 left-3 bg-yellow-500/90 hover:bg-yellow-600 text-white">
-            {t('components.videoCard.badges.pending')}
-          </Badge>
-        )}
+          {/* Processing Badge */}
+          {isProcessing && (
+            <Badge className="bg-blue-500/90 hover:bg-blue-600 text-white animate-pulse">
+              {t('components.videoCard.badges.processing')}
+            </Badge>
+          )}
+
+          {/* Pending Badge */}
+          {processingStatus === 'pending' && (
+            <Badge className="bg-yellow-500/90 hover:bg-yellow-600 text-white">
+              {t('components.videoCard.badges.pending')}
+            </Badge>
+          )}
+        </div>
 
         {/* Actions Menu */}
         <DropdownMenu>

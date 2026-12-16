@@ -420,12 +420,11 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
           : "border-border/30 bg-background/10 opacity-50 cursor-not-allowed"
         }`}
     >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="font-medium">{court.name}</p>
-          <p className="text-xs text-muted-foreground">Terrain #{court.number || court.id}</p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-medium truncate">{court.name}</p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-1">
           {court.has_ai && (
             <Badge variant="outline" className="border-purple-500/40 text-purple-400 text-[10px] gap-1 px-1.5 py-0">
               <Sparkles className="w-2.5 h-2.5" />
@@ -613,7 +612,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
                   <Loader2 className="h-5 w-5 animate-spin text-primary" />
                 </div>
               ) : courts.length > 0 ? (
-                <div className="space-y-2 max-h-60 overflow-y-auto">
+                <div className="space-y-2 max-h-60 overflow-y-auto overflow-x-hidden p-0.5">
                   {courts.map((court) => (
                     <CourtCard key={court.id} court={court} />
                   ))}
