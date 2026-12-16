@@ -591,7 +591,7 @@ export function VideoPlayerModal({
       const lines = [
         `Demande de retrait d'une ${kind} (droit d'opposition / effacement).`,
         `${isClip ? "Clip" : "Vidéo"} #${currentVideo.id} : ${currentVideo.title || "sans titre"}`,
-        currentVideo.match_session_id ? `Match : ${currentVideo.match_session_id} (caméra ${currentVideo.camera_index || 1})` : "",
+        `Caméra ${currentVideo.camera_index || 1}`,
         currentVideo.court_name ? `Terrain : ${currentVideo.court_name}` : "",
         `Motif : ${removalReason.trim() || "non précisé"}`,
       ].filter(Boolean);
