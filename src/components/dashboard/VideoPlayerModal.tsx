@@ -193,14 +193,25 @@ export function VideoPlayerModal({
     };
   }, []);
 
-  // Track Fullscreen state
+  // Track Fullscreen state (standard + Safari/iPad « webkit »)
   useEffect(() => {
     const onFsChange = () => {
       const container = playerContainerRef.current;
-      setIsFullscreen(Boolean(container && document.fullscreenElement === container));
+      const doc = document as any;
+      const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement;
+      const active = Boolean(container && fsEl === container);
+      setIsFullscreen(active);
+      if (!active) {
+        // sortie du plein écran : on rend la rotation libre (Android)
+        try { (screen.orientation as any)?.unlock?.(); } catch { /* non supporté */ }
+      }
     };
     document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+    };
   }, []);
 
   // Close speed menu on outside click
@@ -518,13 +529,38 @@ export function VideoPlayerModal({
   }, [handleSelectServe]);
 
   const toggleFullscreen = useCallback(() => {
-    const container = playerContainerRef.current;
-    if (!container) return;
-    if (document.fullscreenElement === container) {
-      document.exitFullscreen().catch(() => {});
-    } else {
-      container.requestFullscreen().catch(() => {});
+    const container = playerContainerRef.current as any;
+    const vid = videoRef.current as any;
+    const doc = document as any;
+
+    // Sortie du plein écran
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
+      try { Promise.resolve(exit?.call(doc)).catch(() => {}); } catch { /* déjà sorti */ }
+      return;
     }
+
+    // iPhone : Safari n'autorise le plein écran que sur la vidéo elle-même (lecteur natif, suit la rotation)
+    const request = container?.requestFullscreen || container?.webkitRequestFullscreen;
+    if (!container || !request) {
+      vid?.webkitEnterFullscreen?.();
+      return;
+    }
+
+    // Android / ordinateur / iPad : plein écran du lecteur, puis paysage sur téléphone
+    Promise.resolve(request.call(container))
+      .then(() => {
+        const isPhone = window.matchMedia?.("(pointer: coarse)").matches;
+        if (isPhone) {
+          try {
+            Promise.resolve((screen.orientation as any)?.lock?.("landscape")).catch(() => {});
+          } catch { /* rotation non verrouillable : l'utilisateur tourne le téléphone */ }
+        }
+      })
+      .catch(() => {
+        // plein écran refusé : dernier recours, plein écran natif de la vidéo
+        vid?.webkitEnterFullscreen?.();
+      });
   }, []);
 
   const toggleMute = useCallback(() => {
@@ -998,11 +1034,6 @@ export function VideoPlayerModal({
                     <span>{isMuted || volume === 0 ? "Activer le son" : "Couper le son"}</span>
                   </DropdownMenuItem>
 
-                  <DropdownMenuItem onClick={() => setRemovalOpen(true)} className="gap-2 text-rose-600 dark:text-rose-400">
-                    <Flag className="h-4 w-4" />
-                    <span>Demander le retrait</span>
-                  </DropdownMenuItem>
-
                   {isMultiAngle && (
                     <>
                       <DropdownMenuSeparator />
@@ -1028,6 +1059,14 @@ export function VideoPlayerModal({
                       })}
                     </>
                   )}
+
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setRemovalOpen(true)}
+                    className="text-[11px] text-muted-foreground/70 focus:text-muted-foreground"
+                  >
+                    Demander le retrait
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -1151,17 +1190,27 @@ export function VideoPlayerModal({
                     </Button>
                   )}
 
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setRemovalOpen(true)}
-                    title="Vous apparaissez dans cette vidéo et souhaitez qu'elle soit retirée ?"
-                    className="gap-1.5 h-9 text-sm px-3 min-w-0 text-rose-600 hover:text-rose-700 dark:text-rose-400"
-                  >
-                    <Flag className="h-4 w-4 shrink-0" />
-                    <span className="truncate">Demander le retrait</span>
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 shrink-0 text-muted-foreground"
+                        aria-label="Plus d'options"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="z-[60]">
+                      <DropdownMenuItem
+                        onClick={() => setRemovalOpen(true)}
+                        className="text-[11px] text-muted-foreground/70 focus:text-muted-foreground"
+                      >
+                        Demander le retrait
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
             </div>
