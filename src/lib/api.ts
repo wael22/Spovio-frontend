@@ -354,6 +354,27 @@ export const clubService = {
         clubService.addCreditsToPlayer(playerId, credits),
 };
 
+// Équipe du club (sous-admins) — gérée par le responsable du club
+export type ClubTeamMember = {
+    id: number;
+    name: string;
+    email: string;
+    active: boolean;
+    permissions: string[];
+    created_at: string | null;
+    last_login_at: string | null;
+};
+
+export const clubTeamService = {
+    me: () => api.get('/club-team/me'),
+    listMembers: () => api.get('/club-team/members'),
+    addMember: (data: { name: string; email: string; password: string; permissions: string[] }) =>
+        api.post('/club-team/members', data),
+    updateMember: (id: number, data: { name?: string; permissions?: string[]; password?: string; active?: boolean }) =>
+        api.patch(`/club-team/members/${id}`, data),
+    deleteMember: (id: number) => api.delete(`/club-team/members/${id}`),
+};
+
 // Tutorial Service
 export const tutorialService = {
     getStatus: () => api.get('/tutorial/status'),
