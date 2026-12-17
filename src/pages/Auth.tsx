@@ -171,7 +171,7 @@ const Auth = () => {
             let dest = "/dashboard";
             if (role === 'super_admin') {
               dest = "/admin";
-            } else if (role === 'club_admin' || role === 'club') {
+            } else if (role === 'club_admin' || role === 'club' || role === 'club_staff') {
               dest = "/club";
             } else if (role === 'organisateur') {
               dest = "/organisateur";
@@ -241,7 +241,7 @@ const Auth = () => {
         const role = result.user.role;
         if (role === 'super_admin') {
           navigate("/admin");
-        } else if (role === 'club_admin') {
+        } else if (role === 'club' || role === 'club_admin' || role === 'club_staff') {
           navigate("/club");
         } else if (role === 'organisateur') {
           navigate("/organisateur");
@@ -259,7 +259,7 @@ const Auth = () => {
       const errorKey = errorCode ? `auth.errors.${errorCode}` : 'auth.loginErrorDesc';
       toast({
         title: t("auth.loginError"),
-        description: t(errorKey, { defaultValue: error.message || t("auth.loginErrorDesc") }),
+        description: errorCode === 'account_suspended' ? "Ce compte a été suspendu par le responsable du club." : t(errorKey, { defaultValue: error.message || t("auth.loginErrorDesc") }),
         variant: "destructive",
       });
     } finally {

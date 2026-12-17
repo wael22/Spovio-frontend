@@ -6,7 +6,7 @@ import CompleteProfileGate from './CompleteProfileGate';
 
 interface ProtectedRouteProps {
     children: React.ReactNode;
-    requiredRole?: 'player' | 'club' | 'super_admin' | 'organisateur' | ('player' | 'club' | 'super_admin' | 'organisateur')[];
+    requiredRole?: 'player' | 'club' | 'super_admin' | 'organisateur' | 'club_staff' | ('player' | 'club' | 'super_admin' | 'organisateur' | 'club_staff')[];
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRole }) => {
@@ -38,6 +38,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRole 
                 case 'player':
                     return <Navigate to="/dashboard" replace />;
                 case 'club':
+                case 'club_staff':
                     return <Navigate to="/club" replace />;
                 case 'super_admin':
                     return <Navigate to="/admin" replace />;

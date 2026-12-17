@@ -242,7 +242,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     const isAuthenticated = !!user;
     const isAdmin = user?.role === 'super_admin';
     const isPlayer = user?.role === 'player';
-    const isClub = user?.role === 'club' || user?.role === 'club_admin';
+    const isClub = user?.role === 'club' || user?.role === 'club_admin' || user?.role === 'club_staff';
 
     const claimPendingShare = async () => {
         const pendingToken = localStorage.getItem('pending_share_token');

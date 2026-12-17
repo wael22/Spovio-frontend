@@ -118,7 +118,7 @@ const App = () => (
                     <Route
                       path="/club"
                       element={
-                        <ProtectedRoute requiredRole="club">
+                        <ProtectedRoute requiredRole={['club', 'club_staff']}>
                           <Club />
                         </ProtectedRoute>
                       }
