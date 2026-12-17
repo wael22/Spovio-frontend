@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Camera, Loader2, Mail, Pencil, Phone, Plus, Search, Trash2, UserRound, X } from "lucide-react";
+import { CalendarPlus, Camera, Loader2, Mail, Pencil, Phone, Plus, Search, Trash2, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { getAssetUrl, organizerService, type OrganizerPlayer } from "@/lib/api";
@@ -72,14 +72,22 @@ export function PlayerFormDialog({ open, player, initial, onClose, onSaved }: {
     const data = { first_name: firstName.trim(), last_name: lastName.trim(), email: em, phone: phone.trim(), birth_date: birthDate };
     try {
       setSaving(true);
-      let saved = player
-        ? (await organizerService.updatePlayer(player.id, { ...data, remove_photo: removePhoto && !photo })).data.player
-        : (await organizerService.createPlayer(data)).data.player;
+      let matchesUpdated = 0;
+      let saved: OrganizerPlayer;
+      if (player) {
+        const { data: res } = await organizerService.updatePlayer(player.id, { ...data, remove_photo: removePhoto && !photo });
+        saved = res.player;
+        matchesUpdated = res.matches_updated ?? 0;
+      } else {
+        saved = (await organizerService.createPlayer(data)).data.player;
+      }
       if (photo) {
         try { saved = (await organizerService.uploadPlayerPhoto(saved.id, photo)).data.player; }
         catch (e) { toast.error(apiError(e, "Joueur enregistré, mais la photo n'a pas pu être envoyée")); }
       }
-      toast.success(player ? "Joueur modifié" : "Joueur ajouté");
+      toast.success(player ? "Joueur modifié" : "Joueur ajouté", matchesUpdated
+        ? { description: `${matchesUpdated} match${matchesUpdated > 1 ? "s" : ""} à venir mis à jour` }
+        : undefined);
       onSaved(saved);
     } catch (e) {
       setError(apiError(e, "Enregistrement impossible"));
@@ -143,7 +151,7 @@ export function PlayerFormDialog({ open, player, initial, onClose, onSaved }: {
 }
 
 /** Onglet « Joueurs » de l'organisateur : liste en cartes, recherche, ajout, modification, suppression. */
-export default function PlayersBoard() {
+export default function PlayersBoard({ onCreateMatch }: { onCreateMatch?: (p: OrganizerPlayer) => void }) {
   const [players, setPlayers] = useState<OrganizerPlayer[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -225,6 +233,9 @@ export default function PlayersBoard() {
                   </div>
                 ) : (
                   <div className="mt-auto flex gap-2">
+                    {onCreateMatch && (
+                      <button type="button" onClick={() => onCreateMatch(p)} className="inline-flex h-9 items-center justify-center rounded-[10px] border border-ms-cyan/40 bg-ms-cyan/10 px-3 text-ms-cyan transition hover:bg-ms-cyan/20" title="Créer un match avec ce joueur" aria-label="Créer un match avec ce joueur"><CalendarPlus className="size-3.5" /></button>
+                    )}
                     <button type="button" onClick={() => { setEditing(p); setFormOpen(true); }} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] border border-ms-border bg-ms-bg text-xs font-semibold transition hover:border-ms-cyan/50"><Pencil className="size-3.5" />Modifier</button>
                     <button type="button" onClick={() => setConfirmDelete(p.id)} className="inline-flex h-9 items-center justify-center rounded-[10px] border border-ms-border bg-ms-bg px-3 text-ms-sub transition hover:border-ms-red/50 hover:text-ms-red" aria-label="Supprimer"><Trash2 className="size-3.5" /></button>
                   </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Building2, Coins, MapPin } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Navbar from '@/components/common/Navbar';
@@ -6,7 +6,7 @@ import PlanningBoard from '@/components/organizer/PlanningBoard';
 import ReplaysBoard from '@/components/organizer/ReplaysBoard';
 import PlayersBoard from '@/components/organizer/PlayersBoard';
 import { useAuth } from '@/hooks/useAuth';
-import { organizerService } from '@/lib/api';
+import { organizerService, type OrganizerPlayer } from '@/lib/api';
 
 type ClubSummary = { name: string; courts: number };
 
@@ -62,25 +62,34 @@ function WelcomeHeader() {
 }
 
 export default function OrganizerDashboard() {
+  const [tab, setTab] = useState('planning');
+  // « Créer un match avec ce joueur » : on passe au Planning, qui ouvre « Ajouter un match » avec le joueur
+  const [matchPlayer, setMatchPlayer] = useState<{ firstName: string; lastName: string; email: string } | null>(null);
+  const createMatchWith = (p: OrganizerPlayer) => {
+    setMatchPlayer({ firstName: p.first_name, lastName: p.last_name, email: p.email });
+    setTab('planning');
+  };
+  const clearMatchPlayer = useCallback(() => setMatchPlayer(null), []);
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar title="Espace organisateur" />
       <div className="container mx-auto px-4 py-3 pb-10">
         <WelcomeHeader />
-        <Tabs defaultValue="planning" className="w-full">
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="planning">Planning</TabsTrigger>
             <TabsTrigger value="replays">Replays</TabsTrigger>
             <TabsTrigger value="players">Joueurs</TabsTrigger>
           </TabsList>
           <TabsContent value="planning" className="mt-3">
-            <PlanningBoard />
+            <PlanningBoard initialPlayer={matchPlayer} onInitialPlayerUsed={clearMatchPlayer} />
           </TabsContent>
           <TabsContent value="replays" className="mt-3">
             <ReplaysBoard />
           </TabsContent>
           <TabsContent value="players" className="mt-3">
-            <PlayersBoard />
+            <PlayersBoard onCreateMatch={createMatchWith} />
           </TabsContent>
         </Tabs>
       </div>
