@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type ButtonHTMLAttributes } from "react"
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Hand, Loader2, Mail, Plus, Sparkles, UserCheck, UserPlus, Video, Zap } from "lucide-react"
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Hand, Loader2, Mail, Plus, Search, Sparkles, UserCheck, UserPlus, Video, Zap } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
@@ -7,6 +7,8 @@ import type { Match, Player, Team } from "@/lib/tournament/types"
 import { DAY_END, DAY_START, fmtTime, occupiedUntil } from "@/lib/tournament/utils"
 import { GradientButton, TEAM_COLORS } from "./shared"
 import { toISODate } from "./DayStrip"
+import { organizerService, type OrganizerPlayer } from "@/lib/api"
+import { PlayerAvatar, PlayerFormDialog, playerMatches, playerName } from "./PlayersBoard"
 
 const DUR = 90 // durée de réservation d'un créneau : 1h30
 type PlayerDraft = { firstName: string; lastName: string; email: string }
@@ -211,17 +213,63 @@ function SlotPicker({ draft, matches, courts, aiCourts, errors, update }: { draf
 
 
 
-function TeamCard({ side, team, errors, prefix, onChange }: { side: "A" | "B"; team: TeamDraft; errors: Errors; prefix: "teamA" | "teamB"; onChange: (t: TeamDraft) => void }) {  const setPlayer = (i: 0 | 1, patch: Partial<PlayerDraft>) => { const players = [...team.players] as [PlayerDraft, PlayerDraft]; players[i] = { ...players[i], ...patch }; onChange({ ...team, players }) }
+/* ---------- Choix d'un joueur : liste déroulante avec recherche (prénom, nom, email) ---------- */
+function PlayerPicker({ label, value, roster, taken, error, onChange, onCreated }: { label: string; value: PlayerDraft; roster: OrganizerPlayer[]; taken: string[]; error?: string; onChange: (p: PlayerDraft) => void; onCreated: (p: OrganizerPlayer) => void }) {
+  const [q, setQ] = useState("")
+  const [open, setOpen] = useState(false)
+  const [creating, setCreating] = useState<null | { email?: string; first_name?: string; last_name?: string }>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => { if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener("pointerdown", onDown)
+    return () => document.removeEventListener("pointerdown", onDown)
+  }, [open])
+
+  const results = roster.filter((p) => !taken.includes(p.email) && playerMatches(p, q)).slice(0, 30)
+  const pick = (p: OrganizerPlayer) => { onChange({ firstName: p.first_name, lastName: p.last_name, email: p.email }); setQ(""); setOpen(false) }
+  // « Nouveau joueur » : on reprend ce qui a été tapé (email, ou prénom + nom)
+  const newInitial = () => q.includes("@") ? { email: q.trim() } : { first_name: q.trim().split(/\s+/)[0] ?? "", last_name: q.trim().split(/\s+/).slice(1).join(" ") }
+
+  if (value.email) {
+    const known = roster.find((p) => p.email === value.email)
+    const shown = { first_name: value.firstName, last_name: value.lastName, email: value.email, photo_url: known?.photo_url ?? null }
+    return (<div className="flex h-12 min-w-0 items-center gap-2.5 rounded-[10px] border border-ms-border bg-ms-bg px-2.5">
+      <PlayerAvatar player={shown} size="size-8 text-xs" />
+      <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold text-ms-text">{playerName(shown)}</p><p className="truncate text-[11px] text-ms-muted">{value.email}</p></div>
+      <button type="button" onClick={() => { onChange({ firstName: "", lastName: "", email: "" }); setOpen(true) }} className="shrink-0 rounded-[8px] px-2 py-1 text-[11px] font-semibold text-ms-sub transition hover:bg-ms-card hover:text-ms-cyan">Changer</button>
+    </div>)
+  }
+
+  return (<div ref={boxRef} className="relative min-w-0">
+    <div className={cn("flex h-10 items-center rounded-[10px] border bg-ms-bg transition focus-within:border-ms-cyan focus-within:ring-2 focus-within:ring-ms-cyan/20", error ? "border-ms-red/70" : "border-ms-border")}>
+      <span className="pl-3 text-ms-muted"><Search className="size-3.5" /></span>
+      <input aria-label={label} value={q} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }} placeholder="Rechercher un joueur (prénom, nom, email)" className="h-full w-full min-w-0 bg-transparent px-3 text-[13px] text-ms-text outline-none placeholder:text-ms-muted" />
+    </div>
+    {open && (<div className="ms-pop absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-[12px] border border-ms-border bg-ms-card p-1 shadow-xl">
+      {results.length === 0
+        ? <p className="px-3 py-2.5 text-xs text-ms-muted">{roster.length === 0 ? "Aucun joueur dans votre liste" : "Aucun joueur trouvé"}</p>
+        : results.map((p) => (<button key={p.id} type="button" onClick={() => pick(p)} className="flex w-full items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition hover:bg-ms-bg">
+            <PlayerAvatar player={p} size="size-8 text-xs" />
+            <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-ms-text">{playerName(p)}</span><span className="block truncate text-[11px] text-ms-muted">{p.email}</span></span>
+          </button>))}
+      <button type="button" onClick={() => { setCreating(newInitial()); setOpen(false) }} className="mt-1 flex w-full items-center gap-2 rounded-[9px] border-t border-ms-border px-2 py-2 text-left text-[13px] font-semibold text-ms-cyan transition hover:bg-ms-cyan/10">
+        <UserPlus className="size-4" />{q.trim() ? `Nouveau joueur « ${q.trim()} »` : "Nouveau joueur"}
+      </button>
+    </div>)}
+    <FieldError message={error} />
+    <PlayerFormDialog open={creating !== null} initial={creating ?? undefined} onClose={() => setCreating(null)} onSaved={(p) => { setCreating(null); onCreated(p); pick(p) }} />
+  </div>)
+}
+
+function TeamCard({ side, team, errors, prefix, roster, taken, onCreated, onChange }: { side: "A" | "B"; team: TeamDraft; errors: Errors; prefix: "teamA" | "teamB"; roster: OrganizerPlayer[]; taken: string[]; onCreated: (p: OrganizerPlayer) => void; onChange: (t: TeamDraft) => void }) {
+  const setPlayer = (i: 0 | 1, p: PlayerDraft) => { const players = [...team.players] as [PlayerDraft, PlayerDraft]; players[i] = p; onChange({ ...team, players }) }
   return (<fieldset className="min-w-0 rounded-[16px] border p-4" style={{ borderColor: side === "A" ? "rgba(34,211,238,.35)" : "rgba(245,158,11,.35)" }}>
     <div className="mb-3 flex items-center gap-2"><span className="size-2 rounded-full"  /><span className="text-[11px] font-bold tracking-[0.14em]">{`ÉQUIPE ${side}`}</span></div>
     <TextField label="Nom de l'équipe" value={team.name} placeholder={side === "A" ? "Ex : Duo Étoile" : "Ex : King City Aces"} onChange={(name) => onChange({ ...team, name })} error={errors[`${prefix}.name`]} />
-    {([0, 1] as const).map((i) => { const p = team.players[i]; const k = `${prefix}.${i}`
+    {([0, 1] as const).map((i) => { const k = `${prefix}.${i}`
       return (<div key={i} className="mt-4 space-y-2"><p className="text-xs font-semibold text-ms-text">{`Joueur ${i + 1} `}<span className="text-ms-red">*</span></p>
-        <div className="grid grid-cols-2 gap-2">
-          <TextField srLabel label="Prénom" placeholder="Prénom" value={p.firstName} onChange={(v) => setPlayer(i, { firstName: v })} error={errors[`${k}.firstName`]} />
-          <TextField srLabel label="Nom" placeholder="Nom" value={p.lastName} onChange={(v) => setPlayer(i, { lastName: v })} error={errors[`${k}.lastName`]} />
-        </div>
-        <TextField srLabel label="Email" type="email" inputMode="email" placeholder="Email (obligatoire)" icon={<Mail className="size-3.5" />} value={p.email} onChange={(v) => setPlayer(i, { email: v })} error={errors[`${k}.email`]} />
+        <PlayerPicker label={`Équipe ${side}, joueur ${i + 1}`} value={team.players[i]} roster={roster} taken={taken} error={errors[`${k}.email`]} onChange={(p) => setPlayer(i, p)} onCreated={onCreated} />
       </div>) })}
   </fieldset>)
 }
@@ -250,7 +298,7 @@ function validate(d: MatchDraft, matches: Match[], courts: string[], original?: 
     d[tk].players.forEach((p, i) => {
       const k = `${tk}.${i}`
       const em = p.email.trim().toLowerCase()
-      if (!em) e[`${k}.email`] = "Email requis"
+      if (!em) e[`${k}.email`] = "Choisissez un joueur"
       else if (!EMAIL_RE.test(em)) e[`${k}.email`] = "Email invalide"
       else emails.push({ key: `${k}.email`, value: em })
     })
@@ -266,6 +314,11 @@ function MatchForm({ prefill, editing, matches: allMatches, courts, aiCourts, on
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [submitted, setSubmitted] = useState(false)
+  // répertoire des joueurs de l'organisateur (onglet « Joueurs »)
+  const [roster, setRoster] = useState<OrganizerPlayer[]>([])
+  useEffect(() => { organizerService.listPlayers().then(({ data }) => setRoster(data.players)).catch(() => setRoster([])) }, [])
+  const addToRoster = (p: OrganizerPlayer) => setRoster((r) => (r.some((x) => x.id === p.id) ? r : [...r, p]))
+  const taken = [...draft.teamA.players, ...draft.teamB.players].map((p) => p.email.trim().toLowerCase()).filter(Boolean)
   const update = (patch: Partial<MatchDraft>) => { const next = { ...draft, ...patch }; setDraft(next); if (submitted) setErrors(validate(next, matches, courts, editing)) }
   
   const onSubmit = async (ev: FormEvent) => {
@@ -287,8 +340,8 @@ function MatchForm({ prefill, editing, matches: allMatches, courts, aiCourts, on
     <div className="ms-scrollbar min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
       <SlotPicker draft={draft} matches={matches} courts={courts} aiCourts={aiCourts} errors={errors} update={update} />
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-         <TeamCard side="A" prefix="teamA" team={draft.teamA} errors={errors} onChange={(teamA) => update({ teamA })}  />
-        <TeamCard side="B" prefix="teamB" team={draft.teamB} errors={errors} onChange={(teamB) => update({ teamB })}  />
+        <TeamCard side="A" prefix="teamA" team={draft.teamA} errors={errors} roster={roster} taken={taken} onCreated={addToRoster} onChange={(teamA) => update({ teamA })} />
+        <TeamCard side="B" prefix="teamB" team={draft.teamB} errors={errors} roster={roster} taken={taken} onCreated={addToRoster} onChange={(teamB) => update({ teamB })} />
       </div>
     </div>
     <div className="flex shrink-0 items-center justify-end gap-3 border-t border-ms-border px-6 py-4">
