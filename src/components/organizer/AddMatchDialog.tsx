@@ -15,7 +15,7 @@ type PlayerDraft = { firstName: string; lastName: string; email: string }
 type TeamDraft = { name: string; players: [PlayerDraft, PlayerDraft] }
 type MatchDraft = { date: string; start: number; court: string; launchMode: Match["launchMode"]; aiRequested: boolean; teamA: TeamDraft; teamB: TeamDraft }
 type Errors = Record<string, string>
-type Prefill = { date?: string; court?: string; start?: number }
+type Prefill = { date?: string; court?: string; start?: number; player?: PlayerDraft }
 
 const TIME_OPTIONS = Array.from({ length: (DAY_END - DAY_START - DUR) / 30 + 1 }, (_, i) => DAY_START + i * 30)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -286,7 +286,8 @@ function initialDraft(matches: Match[], courts: string[], prefill?: Prefill, edi
   const date = prefill?.date ?? toISODate(new Date())
   const court = prefill?.court && courts.includes(prefill.court) ? prefill.court : (courts[0] ?? "")
   const start = prefill?.start ?? firstBookable(matches, date, court) ?? DAY_START
-  return { date, start, court, launchMode: "auto", aiRequested: false, teamA: emptyTeam(), teamB: emptyTeam() }
+  const teamA: TeamDraft = prefill?.player ? { name: "", players: [{ ...prefill.player }, emptyPlayer()] } : emptyTeam()
+  return { date, start, court, launchMode: "auto", aiRequested: false, teamA, teamB: emptyTeam() }
 }
 function validate(d: MatchDraft, matches: Match[], courts: string[], original?: Match | null): Errors {
   const e: Errors = {}
