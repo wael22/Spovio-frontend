@@ -646,7 +646,7 @@ export const organizerService = {
     listPlayers: (q?: string) => api.get<{ players: OrganizerPlayer[] }>('/organizer/players', { params: q ? { q } : {} }),
     createPlayer: (data: OrganizerPlayerInput) => api.post<{ player: OrganizerPlayer }>('/organizer/players', data),
     updatePlayer: (id: number, data: Partial<OrganizerPlayerInput> & { remove_photo?: boolean }) =>
-        api.patch<{ player: OrganizerPlayer }>(`/organizer/players/${id}`, data),
+        api.patch<{ player: OrganizerPlayer; matches_updated?: number }>(`/organizer/players/${id}`, data),
     deletePlayer: (id: number) => api.delete(`/organizer/players/${id}`),
     uploadPlayerPhoto: (id: number, file: File) => {
         const form = new FormData();

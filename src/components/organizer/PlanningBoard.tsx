@@ -11,7 +11,8 @@ import { MatchDetailsSheet, type RecordingActions, type RecordingConfig } from "
 import { LiveMatchesBar } from "@/components/organizer/LiveMatchesBar";
 import { organizerService, type OrganizerMatchPatch } from "@/lib/api";
 
-type DialogState = { open: boolean; prefill?: { date?: string; court?: string; start?: number } };
+type PrefillPlayer = { firstName: string; lastName: string; email: string };
+type DialogState = { open: boolean; prefill?: { date?: string; court?: string; start?: number; player?: PrefillPlayer } };
 type CourtOption = { id: number; label: string; hasAi: boolean };
 
 /* ---------- notification « fin d'enregistrement proche » : indique QUEL match (plusieurs matchs en même temps) ---------- */
@@ -54,7 +55,7 @@ function toApiPatch(patch: Partial<Match>): OrganizerMatchPatch {
   return out;
 }
 
-export default function PlanningBoard() {
+export default function PlanningBoard({ initialPlayer, onInitialPlayerUsed }: { initialPlayer?: PrefillPlayer | null; onInitialPlayerUsed?: () => void } = {}) {
   const [matches, setMatches] = useState<Match[]>([]);
   const [courtOptions, setCourtOptions] = useState<CourtOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,6 +96,14 @@ export default function PlanningBoard() {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  /* ---------- « Créer un match avec ce joueur » (depuis l'onglet Joueurs) ---------- */
+  useEffect(() => {
+    if (!initialPlayer || loading) return;
+    if (courts.length > 0) setDialog({ open: true, prefill: { date: selectedDate, player: initialPlayer } });
+    else toast.error("Aucun terrain ne vous a été attribué");
+    onInitialPlayerUsed?.();
+  }, [initialPlayer, loading, courts.length, selectedDate, onInitialPlayerUsed]);
 
   /* ---------- création ---------- */
   const addMatch = async (m: Match) => {
