@@ -618,6 +618,19 @@ export type ReplaysPage = {
     replays: OrganizerReplay[]; total: number; page: number; pages: number; per_page: number;
     auto_send: boolean; mail_mode: 'outbox' | 'smtp' | string;
 };
+// Joueurs de l'organisateur (onglet « Joueurs » et liste déroulante dans « Ajouter un match »)
+export type OrganizerPlayer = {
+    id: number;
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone: string | null;
+    birth_date: string | null;
+    age: number | null;
+    photo_url: string | null;
+    created_at: string | null;
+};
+export type OrganizerPlayerInput = { first_name?: string; last_name?: string; email: string; phone?: string; birth_date: string };
 
 export const organizerService = {
     
@@ -629,6 +642,17 @@ export const organizerService = {
     updateMatch: (id: string | number, data: OrganizerMatchPatch) =>
         api.patch<{ match: MatchT }>(`/organizer/matches/${id}`, data),
     deleteMatch: (id: string | number) => api.delete(`/organizer/matches/${id}`),
+    // Joueurs de l'organisateur
+    listPlayers: (q?: string) => api.get<{ players: OrganizerPlayer[] }>('/organizer/players', { params: q ? { q } : {} }),
+    createPlayer: (data: OrganizerPlayerInput) => api.post<{ player: OrganizerPlayer }>('/organizer/players', data),
+    updatePlayer: (id: number, data: Partial<OrganizerPlayerInput> & { remove_photo?: boolean }) =>
+        api.patch<{ player: OrganizerPlayer }>(`/organizer/players/${id}`, data),
+    deletePlayer: (id: number) => api.delete(`/organizer/players/${id}`),
+    uploadPlayerPhoto: (id: number, file: File) => {
+        const form = new FormData();
+        form.append('photo', file);
+        return api.post<{ player: OrganizerPlayer }>(`/organizer/players/${id}/photo`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+    },
     // Enregistrement réel (désactivé côté serveur tant que ORGANIZER_RECORDING_ENABLED=false)
     startRecording: (id: string | number) =>
         api.post<{ match: MatchT; credits_balance: number }>(`/organizer/matches/${id}/recording/start`, {}, { timeout: 90000 }),

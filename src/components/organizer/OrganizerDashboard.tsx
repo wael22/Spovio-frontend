@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Navbar from '@/components/common/Navbar';
 import PlanningBoard from '@/components/organizer/PlanningBoard';
 import ReplaysBoard from '@/components/organizer/ReplaysBoard';
+import PlayersBoard from '@/components/organizer/PlayersBoard';
 import { useAuth } from '@/hooks/useAuth';
 import { organizerService } from '@/lib/api';
 
@@ -67,15 +68,19 @@ export default function OrganizerDashboard() {
       <div className="container mx-auto px-4 py-3 pb-10">
         <WelcomeHeader />
         <Tabs defaultValue="planning" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="planning">Planning</TabsTrigger>
             <TabsTrigger value="replays">Replays</TabsTrigger>
+            <TabsTrigger value="players">Joueurs</TabsTrigger>
           </TabsList>
           <TabsContent value="planning" className="mt-3">
             <PlanningBoard />
           </TabsContent>
           <TabsContent value="replays" className="mt-3">
             <ReplaysBoard />
+          </TabsContent>
+          <TabsContent value="players" className="mt-3">
+            <PlayersBoard />
           </TabsContent>
         </Tabs>
       </div>
