@@ -119,8 +119,10 @@ const ClubDashboard: React.FC = () => {
                     )}
                 </div>
 
-                {/* Statistics */}
+                {/* Statistics : chaque carte suit l'accès correspondant */}
+                {(can('players') || can('videos') || can('credits') || can('courts')) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                    {can('players') && (
                     <StatCardModern
                         icon={Users}
                         title="Joueurs Inscrits"
@@ -128,7 +130,9 @@ const ClubDashboard: React.FC = () => {
                         iconBgColor="bg-blue-100"
                         iconColor="text-blue-600"
                     />
+                    )}
 
+                    {can('videos') && (
                     <StatCardModern
                         icon={Video}
                         title="Vidéos Enregistrées"
@@ -136,8 +140,10 @@ const ClubDashboard: React.FC = () => {
                         iconBgColor="bg-purple-100"
                         iconColor="text-purple-600"
                     />
+                    )}
 
                     {/* Club Balance Card */}
+                    {can('credits') && (
                     <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-xl p-5 border-2 border-blue-200 dark:border-blue-700">
                         <div className="flex items-start justify-between mb-3">
                             <div>
@@ -151,7 +157,6 @@ const ClubDashboard: React.FC = () => {
                                 <Coins className="h-5 w-5 text-blue-700 dark:text-blue-300" />
                             </div>
                         </div>
-                        {can('credits') && (
                         <button
                             onClick={() => setShowBuyModal(true)}
                             className="w-full px-4 py-2 text-sm font-medium text-blue-700 dark:text-blue-300 bg-white dark:bg-blue-900/50 border border-blue-300 dark:border-blue-600 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-800/50 transition-colors flex items-center justify-center gap-2"
@@ -159,9 +164,10 @@ const ClubDashboard: React.FC = () => {
                             <Plus className="h-4 w-4" />
                             <span>Acheter</span>
                         </button>
-                        )}
                     </div>
+                    )}
 
+                    {can('credits') && (
                     <StatCardModern
                         icon={Gift}
                         title="Crédits Offerts"
@@ -170,7 +176,9 @@ const ClubDashboard: React.FC = () => {
                         iconBgColor="bg-green-100"
                         iconColor="text-green-600"
                     />
+                    )}
 
+                    {can('courts') && (
                     <StatCardModern
                         icon={Building2}
                         title="Terrains"
@@ -178,7 +186,9 @@ const ClubDashboard: React.FC = () => {
                         iconBgColor="bg-orange-100"
                         iconColor="text-orange-600"
                     />
+                    )}
                 </div>
+                )}
 
                 {/* Tabs : seulement ceux auxquels la personne connectée a accès */}
                 {visibleTabs.length === 0 ? (
