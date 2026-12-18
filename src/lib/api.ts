@@ -368,7 +368,7 @@ export type ClubTeamMember = {
 export const clubTeamService = {
     me: () => api.get('/club-team/me'),
     listMembers: () => api.get('/club-team/members'),
-    addMember: (data: { name: string; email: string; password: string; permissions: string[] }) =>
+    addMember: (data: { first_name: string; last_name: string; password: string; permissions: string[] }) =>
         api.post('/club-team/members', data),
     updateMember: (id: number, data: { name?: string; permissions?: string[]; password?: string; active?: boolean }) =>
         api.patch(`/club-team/members/${id}`, data),
