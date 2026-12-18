@@ -346,13 +346,11 @@ const ClubTeamTab: React.FC<{ clubName?: string }> = ({ clubName = '' }) => {
                                         />
                                     </div>
                                 </div>
-                                <div className="space-y-1 rounded-lg bg-blue-50 dark:bg-blue-900/30 px-4 py-3">
-                                    <p className="text-xs text-gray-600 dark:text-gray-300">Identifiant de connexion créé automatiquement :</p>
-                                    <p className="font-mono text-sm text-blue-800 dark:text-blue-200 truncate">
-                                        {loginPreview(clubName, form.firstName) || 'initiales-du-club.prenom@spovio.net'}
+                                {loginPreview(clubName, form.firstName) && (
+                                    <p className="font-mono text-sm text-blue-800 dark:text-blue-200 rounded-lg bg-blue-50 dark:bg-blue-900/30 px-4 py-3 truncate">
+                                        {loginPreview(clubName, form.firstName)}
                                     </p>
-                                    <p className="text-xs text-gray-500">Si cet identifiant existe déjà, une variante avec le nom est utilisée. Ce n'est pas une boîte mail : il sert seulement à se connecter.</p>
-                                </div>
+                                )}
                             </>
                         )}
 
