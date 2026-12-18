@@ -6,7 +6,12 @@ import { getAssetUrl, organizerService, type OrganizerPlayer } from "@/lib/api";
 import { GradientButton } from "@/components/organizer/shared";
 import { cn } from "@/lib/utils";
 
-const MIN_AGE = 15;
+/** Téléphone : chiffres seulement, un + accepté au tout début, 15 chiffres au plus. */
+export const cleanPhone = (value: string) => {
+  const plus = value.trimStart().startsWith("+") ? "+" : "";
+  return plus + value.replace(/\D/g, "").slice(0, 15);
+};
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const apiError = (e: unknown, fallback: string) =>
@@ -42,7 +47,6 @@ export function PlayerFormDialog({ open, player, initial, onClose, onSaved }: {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [birthDate, setBirthDate] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -54,8 +58,7 @@ export function PlayerFormDialog({ open, player, initial, onClose, onSaved }: {
     setFirstName(player?.first_name ?? initial?.first_name ?? "");
     setLastName(player?.last_name ?? initial?.last_name ?? "");
     setEmail(player?.email ?? initial?.email ?? "");
-    setPhone(player?.phone ?? "");
-    setBirthDate(player?.birth_date ?? "");
+    setPhone(cleanPhone(player?.phone ?? ""));
     setPhoto(null); setRemovePhoto(false); setError(""); setSaving(false);
   }, [open, player, initial]);
 
@@ -68,8 +71,9 @@ export function PlayerFormDialog({ open, player, initial, onClose, onSaved }: {
     setError("");
     const em = email.trim().toLowerCase();
     if (!EMAIL_RE.test(em)) { setError("Email invalide"); return; }
-    if (!birthDate) { setError("La date de naissance est obligatoire"); return; }
-    const data = { first_name: firstName.trim(), last_name: lastName.trim(), email: em, phone: phone.trim(), birth_date: birthDate };
+    const tel = cleanPhone(phone);
+    if (tel && !/^\+?\d{6,15}$/.test(tel)) { setError("Téléphone invalide : 6 chiffres minimum"); return; }
+    const data = { first_name: firstName.trim(), last_name: lastName.trim(), email: em, phone: tel };
     try {
       setSaving(true);
       let matchesUpdated = 0;
@@ -105,7 +109,7 @@ export function PlayerFormDialog({ open, player, initial, onClose, onSaved }: {
         <form onSubmit={submit} noValidate>
           <div className="border-b border-ms-border px-6 py-5">
             <DialogTitle className="text-xl font-bold">{player ? "Modifier le joueur" : "Nouveau joueur"}</DialogTitle>
-            <DialogDescription className="mt-1 text-[13px] text-ms-sub">Seuls l'email et la date de naissance sont obligatoires.</DialogDescription>
+            <DialogDescription className="mt-1 text-[13px] text-ms-sub">Seul l'email est obligatoire.</DialogDescription>
           </div>
           <div className="space-y-4 px-6 py-5">
             <div className="flex items-center gap-4">
@@ -130,14 +134,12 @@ export function PlayerFormDialog({ open, player, initial, onClose, onSaved }: {
               <div><label className={label} htmlFor="op-last">Nom</label><input id="op-last" className={field} value={lastName} onChange={(e) => setLastName(e.target.value)} maxLength={60} /></div>
             </div>
             <div><label className={label} htmlFor="op-email">Email <span className="text-ms-red">*</span></label><input id="op-email" type="email" inputMode="email" className={field} value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className={label} htmlFor="op-phone">Téléphone</label><input id="op-phone" type="tel" className={field} value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} /></div>
-              <div>
-                <label className={label} htmlFor="op-birth">Date de naissance <span className="text-ms-red">*</span></label>
-                <input id="op-birth" type="date" className={field} value={birthDate} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setBirthDate(e.target.value)} />
-              </div>
+            <div>
+              <label className={label} htmlFor="op-phone">Téléphone</label>
+              <input id="op-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Ex. : 21612345678" className={field} value={phone}
+                onChange={(e) => setPhone(cleanPhone(e.target.value))} maxLength={16} />
             </div>
-            <p className="text-[11px] text-ms-muted">{`${MIN_AGE} ans minimum. Prévenez le joueur que ses coordonnées sont enregistrées pour l'organisation des matchs.`}</p>
+            <p className="text-[11px] text-ms-muted">Prévenez le joueur que ses coordonnées sont enregistrées pour l'organisation des matchs.</p>
             {error && <p className="rounded-[10px] bg-ms-red/10 px-3 py-2 text-xs font-semibold text-ms-red">{error}</p>}
           </div>
           <div className="flex items-center justify-end gap-3 border-t border-ms-border px-6 py-4">
@@ -218,7 +220,6 @@ export default function PlayersBoard({ onCreateMatch }: { onCreateMatch?: (p: Or
                   <PlayerAvatar player={p} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{playerName(p)}</p>
-                    {p.age !== null && <p className="text-xs text-ms-sub">{`${p.age} ans`}</p>}
                   </div>
                 </div>
                 <div className="space-y-1 text-xs text-ms-sub">
