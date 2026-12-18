@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader2, Video } from "lucide-react";
+import { Check, Loader2, Video } from "lucide-react";
 import { organizerService } from "@/lib/api";
 import { GradientButton } from "@/components/organizer/shared";
 
@@ -45,7 +45,11 @@ export default function FilmingCommitmentBanner() {
           <p className="text-xs text-ms-sub">Les joueurs doivent savoir qu'ils seront filmés. Tant que cet engagement n'est pas accepté, les enregistrements (manuels et automatiques) ne démarrent pas.</p>
         </div>
         <label className="flex cursor-pointer items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[#FBBF24]" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+          <span className="relative mt-0.5 inline-flex size-[18px] shrink-0">
+            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)}
+              className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-[5px] border-2 border-[#FBBF24]/60 bg-ms-card transition checked:border-[#FBBF24] checked:bg-[#FBBF24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FBBF24]/40" />
+            <Check strokeWidth={3} className="pointer-events-none absolute inset-0 m-auto size-3 text-[#1a1a1a] opacity-0 transition peer-checked:opacity-100" />
+          </span>
           <span>Je m'engage à informer tous les joueurs des matchs que j'organise qu'ils seront filmés et que les vidéos seront diffusées sur Spovio (par exemple dans le règlement du tournoi ou par un affichage au club).</span>
         </label>
         {error && <p className="text-xs text-red-400">{error}</p>}

@@ -205,7 +205,12 @@ function SlotPicker({ draft, matches, courts, aiCourts, errors, update }: { draf
           <p className="text-sm font-bold text-ms-text">Analyse de match par IA</p>
           <p className="truncate text-xs text-ms-sub">Chaque point et service retrouvés en un clic dans la vidéo</p>
         </div>
-        <input type="checkbox" checked={draft.aiRequested} onChange={(e) => update({ aiRequested: e.target.checked })} className="size-5 shrink-0 accent-[#8B5CF6]" />
+        {/* Case dessinée à la main : la case du navigateur reste noire en mode sombre */}
+        <span className="relative inline-flex size-5 shrink-0">
+          <input type="checkbox" checked={draft.aiRequested} onChange={(e) => update({ aiRequested: e.target.checked })}
+            className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-[6px] border-2 border-[#8B5CF6]/50 bg-ms-card transition checked:border-[#8B5CF6] checked:bg-[#8B5CF6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]/40" />
+          <Check strokeWidth={3} className="pointer-events-none absolute inset-0 m-auto size-3.5 text-white opacity-0 transition peer-checked:opacity-100" />
+        </span>
       </label>
     )}
   </div>)
@@ -226,7 +231,7 @@ function PlayerPicker({ label, value, roster, taken, error, onChange, onCreated 
     return () => document.removeEventListener("pointerdown", onDown)
   }, [open])
 
-  const results = roster.filter((p) => !taken.includes(p.email) && playerMatches(p, q)).slice(0, 30)
+  const results = roster.filter((p) => !taken.includes(p.email) && playerMatches(p, q))
   const pick = (p: OrganizerPlayer) => { onChange({ firstName: p.first_name, lastName: p.last_name, email: p.email }); setQ(""); setOpen(false) }
   // « Nouveau joueur » : on reprend ce qui a été tapé (email, ou prénom + nom)
   const newInitial = () => q.includes("@") ? { email: q.trim() } : { first_name: q.trim().split(/\s+/)[0] ?? "", last_name: q.trim().split(/\s+/).slice(1).join(" ") }
@@ -246,14 +251,21 @@ function PlayerPicker({ label, value, roster, taken, error, onChange, onCreated 
       <span className="pl-3 text-ms-muted"><Search className="size-3.5" /></span>
       <input aria-label={label} value={q} onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true) }} placeholder="Rechercher un joueur (prénom, nom, email)" className="h-full w-full min-w-0 bg-transparent px-3 text-[13px] text-ms-text outline-none placeholder:text-ms-muted" />
     </div>
-    {open && (<div className="ms-pop absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-[12px] border border-ms-border bg-ms-card p-1 shadow-xl">
-      {results.length === 0
-        ? <p className="px-3 py-2.5 text-xs text-ms-muted">{roster.length === 0 ? "Aucun joueur dans votre liste" : "Aucun joueur trouvé"}</p>
-        : results.map((p) => (<button key={p.id} type="button" onClick={() => pick(p)} className="flex w-full items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition hover:bg-ms-bg">
-            <PlayerAvatar player={p} size="size-8 text-xs" />
-            <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-ms-text">{playerName(p)}</span><span className="block truncate text-[11px] text-ms-muted">{p.email}</span></span>
-          </button>))}
-      <button type="button" onClick={() => { setCreating(newInitial()); setOpen(false) }} className="mt-1 flex w-full items-center gap-2 rounded-[9px] border-t border-ms-border px-2 py-2 text-left text-[13px] font-semibold text-ms-cyan transition hover:bg-ms-cyan/10">
+    {open && (<div className="ms-pop absolute left-0 right-0 top-full z-30 mt-1 flex flex-col overflow-hidden rounded-[12px] border border-ms-border bg-ms-card shadow-xl">
+      {results.length > 0 && (<p className="border-b border-ms-border px-3 py-1.5 text-[11px] font-semibold text-ms-muted">
+        {q.trim() ? `${results.length} résultat${results.length > 1 ? "s" : ""}` : `${results.length} joueur${results.length > 1 ? "s" : ""}`}
+      </p>)}
+      {/* Liste qui défile : environ 4 joueurs visibles, le reste au défilement */}
+      <div className="ms-scrollbar max-h-48 overflow-y-auto overscroll-contain p-1">
+        {results.length === 0
+          ? <p className="px-3 py-2.5 text-xs text-ms-muted">{roster.length === 0 ? "Aucun joueur dans votre liste" : "Aucun joueur trouvé"}</p>
+          : results.map((p) => (<button key={p.id} type="button" onClick={() => pick(p)} className="flex w-full items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition hover:bg-ms-bg">
+              <PlayerAvatar player={p} size="size-8 text-xs" />
+              <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-ms-text">{playerName(p)}</span><span className="block truncate text-[11px] text-ms-muted">{p.email}</span></span>
+            </button>))}
+      </div>
+      {/* « Nouveau joueur » reste toujours visible en bas, sans défiler */}
+      <button type="button" onClick={() => { setCreating(newInitial()); setOpen(false) }} className="flex w-full items-center gap-2 border-t border-ms-border px-3 py-2.5 text-left text-[13px] font-semibold text-ms-cyan transition hover:bg-ms-cyan/10">
         <UserPlus className="size-4" />{q.trim() ? `Nouveau joueur « ${q.trim()} »` : "Nouveau joueur"}
       </button>
     </div>)}
