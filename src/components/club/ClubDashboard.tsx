@@ -231,7 +231,7 @@ const ClubDashboard: React.FC = () => {
 
                     {isOwner && (
                     <TabsContent value="equipe" className="mt-6">
-                        <ClubTeamTab />
+                        <ClubTeamTab clubName={dashboardData.club?.name || ''} />
                     </TabsContent>
                     )}
                 </Tabs>

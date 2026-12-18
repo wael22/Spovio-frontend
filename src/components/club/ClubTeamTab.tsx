@@ -40,6 +40,7 @@ const ERROR_TEXT: Record<string, string> = {
     invalid_email_format: "L'adresse email n'est pas valide.",
     password_too_short: 'Le mot de passe doit contenir au moins 8 caractères.',
     email_already_exists: 'Cette adresse email est déjà utilisée par un compte Spovio.',
+    first_name_letters_required: 'Le prénom doit contenir au moins une lettre.',
     member_not_found: "Ce membre n'existe plus.",
 };
 
@@ -64,17 +65,28 @@ const formatDate = (iso: string | null) => {
         + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 };
 
+// Aperçu de l'identifiant créé par le serveur : initiales du club + prénom (7 lettres), ex. kpc.mariem@spovio.net
+const lettersOnly = (text: string) =>
+    text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+const loginPreview = (clubName: string, firstName: string) => {
+    const initials = clubName.split(/[\s\-_.]+/).map((w) => lettersOnly(w).charAt(0)).join('').slice(0, 6) || 'club';
+    const first = lettersOnly(firstName).slice(0, 7);
+    return first ? `${initials}.${first}@spovio.net` : '';
+};
+
 type FormState = {
     name: string;
+    firstName: string;
+    lastName: string;
     email: string;
     password: string;
     permissions: string[];
     active: boolean;
 };
 
-const emptyForm: FormState = { name: '', email: '', password: '', permissions: [], active: true };
+const emptyForm: FormState = { name: '', firstName: '', lastName: '', email: '', password: '', permissions: [], active: true };
 
-const ClubTeamTab: React.FC = () => {
+const ClubTeamTab: React.FC<{ clubName?: string }> = ({ clubName = '' }) => {
     const [members, setMembers] = useState<ClubTeamMember[]>([]);
     const [labels, setLabels] = useState<Record<string, string>>(DEFAULT_LABELS);
     const [loading, setLoading] = useState(true);
@@ -115,7 +127,7 @@ const ClubTeamTab: React.FC = () => {
 
     const openEdit = (m: ClubTeamMember) => {
         setEditing(m);
-        setForm({ name: m.name, email: m.email, password: '', permissions: [...m.permissions], active: m.active });
+        setForm({ ...emptyForm, name: m.name, email: m.email, permissions: [...m.permissions], active: m.active });
         setDialogOpen(true);
     };
 
@@ -137,7 +149,7 @@ const ClubTeamTab: React.FC = () => {
 
     const save = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!form.name.trim()) return toast.error(ERROR_TEXT.name_required);
+        if (editing ? !form.name.trim() : (!form.firstName.trim() || !form.lastName.trim())) return toast.error('Le prénom et le nom sont obligatoires.');
         if (!editing && form.password.length < 8) return toast.error(ERROR_TEXT.password_too_short);
         if (editing && form.password && form.password.length < 8) return toast.error(ERROR_TEXT.password_too_short);
 
@@ -154,14 +166,15 @@ const ClubTeamTab: React.FC = () => {
                 toast.success('Membre mis à jour');
                 if (form.password) setShownPassword({ email: editing.email, password: form.password });
             } else {
-                await clubTeamService.addMember({
-                    name: form.name.trim(),
-                    email: form.email.trim().toLowerCase(),
+                const res = await clubTeamService.addMember({
+                    first_name: form.firstName.trim(),
+                    last_name: form.lastName.trim(),
                     password: form.password,
                     permissions: form.permissions,
                 });
                 toast.success('Membre ajouté');
-                setShownPassword({ email: form.email.trim().toLowerCase(), password: form.password });
+                // L'identifiant est créé par le serveur (une variante si le premier est déjà pris)
+                setShownPassword({ email: res.data.member.email, password: form.password });
             }
             setDialogOpen(false);
             load();
@@ -284,36 +297,64 @@ const ClubTeamTab: React.FC = () => {
                         <DialogDescription>
                             {editing
                                 ? 'Changez ses accès, suspendez son compte ou donnez-lui un nouveau mot de passe.'
-                                : "Il se connectera sur Spovio avec cet email et ce mot de passe provisoire."}
+                                : "Spovio lui crée un identifiant de connexion. Il se connectera avec cet identifiant et ce mot de passe provisoire."}
                         </DialogDescription>
                     </DialogHeader>
 
                     <form onSubmit={save} className="space-y-5">
-                        <div className="space-y-2">
-                            <Label htmlFor="team-name">Nom complet</Label>
-                            <Input
-                                id="team-name"
-                                value={form.name}
-                                maxLength={100}
-                                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                placeholder="Ex. : Sami Ben Ali"
-                                required
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="team-email">Email</Label>
-                            <Input
-                                id="team-email"
-                                type="email"
-                                value={form.email}
-                                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                                placeholder="prenom@exemple.com"
-                                disabled={!!editing}
-                                required
-                            />
-                            {editing && <p className="text-xs text-gray-500">L'email ne peut pas être changé.</p>}
-                        </div>
+                        {editing ? (
+                            <>
+                                <div className="space-y-2">
+                                    <Label htmlFor="team-name">Nom complet</Label>
+                                    <Input
+                                        id="team-name"
+                                        value={form.name}
+                                        maxLength={100}
+                                        onChange={(e) => setForm({ ...form, name: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Identifiant de connexion</Label>
+                                    <p className="font-mono text-sm rounded-md bg-gray-50 dark:bg-gray-900 px-3 py-2 truncate">{form.email}</p>
+                                    <p className="text-xs text-gray-500">L'identifiant ne peut pas être changé.</p>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="team-first">Prénom</Label>
+                                        <Input
+                                            id="team-first"
+                                            value={form.firstName}
+                                            maxLength={50}
+                                            onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                                            placeholder="Ex. : Sami"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="team-last">Nom</Label>
+                                        <Input
+                                            id="team-last"
+                                            value={form.lastName}
+                                            maxLength={49}
+                                            onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                                            placeholder="Ex. : Ben Ali"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                                <div className="space-y-1 rounded-lg bg-blue-50 dark:bg-blue-900/30 px-4 py-3">
+                                    <p className="text-xs text-gray-600 dark:text-gray-300">Identifiant de connexion créé automatiquement :</p>
+                                    <p className="font-mono text-sm text-blue-800 dark:text-blue-200 truncate">
+                                        {loginPreview(clubName, form.firstName) || 'initiales-du-club.prenom@spovio.net'}
+                                    </p>
+                                    <p className="text-xs text-gray-500">Si cet identifiant existe déjà, une variante avec le nom est utilisée. Ce n'est pas une boîte mail : il sert seulement à se connecter.</p>
+                                </div>
+                            </>
+                        )}
 
                         <div className="space-y-2">
                             <Label htmlFor="team-password" className="flex items-center gap-2">
@@ -452,7 +493,7 @@ const ClubTeamTab: React.FC = () => {
                         <div className="space-y-3">
                             <div className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 dark:bg-gray-900 px-4 py-3">
                                 <div className="min-w-0">
-                                    <p className="text-xs text-gray-500">Email</p>
+                                    <p className="text-xs text-gray-500">Identifiant de connexion</p>
                                     <p className="font-mono text-sm truncate">{shownPassword.email}</p>
                                 </div>
                                 <Button type="button" variant="ghost" size="icon" onClick={() => copy(shownPassword.email)}>
