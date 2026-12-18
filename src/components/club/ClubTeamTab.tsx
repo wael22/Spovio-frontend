@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Copy, KeyRound, Loader2, Pencil, Plus, RefreshCw, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, KeyRound, Loader2, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -58,12 +58,10 @@ const generatePassword = () => {
     return Array.from(values, (v) => chars[v % chars.length]).join('');
 };
 
-const formatDate = (iso: string | null) => {
-    if (!iso) return 'Jamais';
-    const d = new Date(iso);
-    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
-        + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-};
+const PAGE_SIZE = 10;
+
+// Recherche sans accents ni majuscules
+const plain = (text: string) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Aperçu de l'identifiant créé par le serveur : initiales du club + prénom (7 lettres), ex. kpc.mariem@spovio.net
 const lettersOnly = (text: string) =>
@@ -90,6 +88,8 @@ const ClubTeamTab: React.FC<{ clubName?: string }> = ({ clubName = '' }) => {
     const [members, setMembers] = useState<ClubTeamMember[]>([]);
     const [labels, setLabels] = useState<Record<string, string>>(DEFAULT_LABELS);
     const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState('');
+    const [page, setPage] = useState(1);
 
     // Fiche (ajout ou modification)
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -203,6 +203,15 @@ const ClubTeamTab: React.FC<{ clubName?: string }> = ({ clubName = '' }) => {
 
     const permissionKeys = Object.keys(labels);
 
+    // Recherche (nom ou identifiant) + pagination
+    const filtered = useMemo(() => {
+        const q = plain(search.trim());
+        return q ? members.filter((m) => plain(`${m.name} ${m.email}`).includes(q)) : members;
+    }, [members, search]);
+    const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    const currentPage = Math.min(page, pageCount);
+    const shown = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
     return (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
             {/* En-tête */}
@@ -237,21 +246,35 @@ const ClubTeamTab: React.FC<{ clubName?: string }> = ({ clubName = '' }) => {
                 </div>
             ) : (
                 <>
+                    {/* Recherche */}
+                    <div className="px-6 py-3 border-b border-gray-100 dark:border-gray-700">
+                        <div className="relative max-w-sm">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                            <Input
+                                value={search}
+                                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                                placeholder="Rechercher un membre (nom, identifiant)"
+                                className="pl-9"
+                            />
+                        </div>
+                    </div>
                     {/* En-têtes de colonnes (grand écran) */}
                     <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 text-xs font-medium uppercase tracking-wide text-gray-500 border-b border-gray-100 dark:border-gray-700">
-                        <div className="col-span-4">Membre</div>
-                        <div className="col-span-4">Accès</div>
-                        <div className="col-span-2">Dernière connexion</div>
+                        <div className="col-span-5">Membre</div>
+                        <div className="col-span-5">Accès</div>
                         <div className="col-span-2 text-right">Statut</div>
                     </div>
-                    <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-                        {members.map((m) => (
+                    {shown.length === 0 && (
+                        <p className="px-6 py-8 text-center text-sm text-gray-500">Aucun membre trouvé</p>
+                    )}
+                    <ul className="max-h-[480px] overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700">
+                        {shown.map((m) => (
                             <li
                                 key={m.id}
                                 onClick={() => openEdit(m)}
                                 className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 px-6 py-4 items-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors"
                             >
-                                <div className="md:col-span-4 flex items-center gap-3 min-w-0">
+                                <div className="md:col-span-5 flex items-center gap-3 min-w-0">
                                     <div className="h-9 w-9 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 flex items-center justify-center font-semibold shrink-0">
                                         {(m.name || '?').charAt(0).toUpperCase()}
                                     </div>
@@ -260,7 +283,7 @@ const ClubTeamTab: React.FC<{ clubName?: string }> = ({ clubName = '' }) => {
                                         <p className="text-sm text-gray-500 truncate">{m.email}</p>
                                     </div>
                                 </div>
-                                <div className="md:col-span-4 flex flex-wrap gap-1.5">
+                                <div className="md:col-span-5 flex flex-wrap gap-1.5">
                                     {m.permissions.length === 0 ? (
                                         <span className="text-sm text-gray-400">Aucun accès</span>
                                     ) : (
@@ -270,10 +293,6 @@ const ClubTeamTab: React.FC<{ clubName?: string }> = ({ clubName = '' }) => {
                                             </Badge>
                                         ))
                                     )}
-                                </div>
-                                <div className="md:col-span-2 text-sm text-gray-500">
-                                    <span className="md:hidden">Dernière connexion : </span>
-                                    {formatDate(m.last_login_at)}
                                 </div>
                                 <div className="md:col-span-2 flex items-center md:justify-end gap-2">
                                     {m.active ? (
@@ -286,6 +305,21 @@ const ClubTeamTab: React.FC<{ clubName?: string }> = ({ clubName = '' }) => {
                             </li>
                         ))}
                     </ul>
+                    {/* Pagination : 10 membres par page */}
+                    {pageCount > 1 && (
+                        <div className="flex items-center justify-between gap-2 px-6 py-3 border-t border-gray-100 dark:border-gray-700 text-sm text-gray-500">
+                            <span>{filtered.length} membre{filtered.length > 1 ? 's' : ''}</span>
+                            <div className="flex items-center gap-2">
+                                <Button type="button" variant="outline" size="icon" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+                                    <ChevronLeft className="h-4 w-4" />
+                                </Button>
+                                <span>Page {currentPage} / {pageCount}</span>
+                                <Button type="button" variant="outline" size="icon" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>
+                                    <ChevronRight className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        </div>
+                    )}
                 </>
             )}
 
