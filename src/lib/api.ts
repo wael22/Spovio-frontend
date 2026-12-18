@@ -630,7 +630,7 @@ export type OrganizerPlayer = {
     photo_url: string | null;
     created_at: string | null;
 };
-export type OrganizerPlayerInput = { first_name?: string; last_name?: string; email: string; phone?: string; birth_date: string };
+export type OrganizerPlayerInput = { first_name?: string; last_name?: string; email: string; phone?: string; birth_date?: string };
 
 export const organizerService = {
     
