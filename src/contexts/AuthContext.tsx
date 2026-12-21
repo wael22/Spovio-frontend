@@ -100,6 +100,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // Check authentication on mount
     useEffect(() => {
         const checkAuth = async () => {
+             // Pas de token = visiteur anonyme : on n'appelle pas /auth/me (évite le 401 en console)
+            if (!localStorage.getItem('token')) {
+                setUser(null);
+                setLoading(false);
+                return;
+            }
             try {
                 const response = await authService.getCurrentUser();
                 setUser(response.data.user);

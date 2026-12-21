@@ -106,6 +106,7 @@ export default defineConfig(({ mode }) => ({
     format: 'es',
   },
   build: {
+    target: 'es2020',
     chunkSizeWarningLimit: 1000,
     minify: 'terser',
     terserOptions: {
