@@ -49,7 +49,7 @@ const Auth = () => {
   });
 
   // Âge minimum pour s'inscrire (doit être le même que MIN_AGE dans le backend)
-  const MIN_AGE = 15;
+  const MIN_AGE = 18;
   const todayIso = new Date().toISOString().slice(0, 10);
   const ageFrom = (isoDate: string) => {
     const birth = new Date(isoDate);
