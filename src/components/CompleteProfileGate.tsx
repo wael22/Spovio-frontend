@@ -6,8 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 
 // Lien des CGU : mettre le même que dans la page d'inscription (Auth.tsx)
-const CGU_URL = '/cgu';
-const MIN_AGE = 15;
+const CGU_URL = '/terms';
+const MIN_AGE = 18;
 
 /** Un joueur doit avoir une date de naissance et des CGU acceptées (comptes Google, anciens comptes). */
 export const isProfileIncomplete = (user: any) =>
@@ -35,8 +35,7 @@ export default function CompleteProfileGate({ children }: { children: ReactNode 
     if (!isProfileIncomplete(user)) return <>{children}</>;
 
     const needsBirthDate = !user?.birth_date;
-    const maxDate = new Date().toISOString().slice(0, 10);
-
+    const maxDate = new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().slice(0, 10);
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
