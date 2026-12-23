@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Mail,
   Lock,
@@ -560,12 +561,11 @@ const Auth = () => {
                   </div>
 
                   <div className="flex items-start space-x-2 mb-4">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       id="google-terms-login"
                       checked={googleTermsAccepted}
-                      onChange={(e) => setGoogleTermsAccepted(e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                      onCheckedChange={(v) => setGoogleTermsAccepted(v === true)}
+                      className="mt-1"
                     />
                     <Label htmlFor="google-terms-login" className="text-xs text-muted-foreground leading-tight cursor-pointer">
                       <Trans
@@ -705,13 +705,11 @@ const Auth = () => {
 
                   {/* Checkbox CGU unique pour inscription classique ET Google */}
                   <div className="flex items-start space-x-2 my-4">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       id="terms"
                       checked={registerForm.termsAccepted}
-                      onChange={(e) => setRegisterForm({ ...registerForm, termsAccepted: e.target.checked })}
-                      className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                      required
+                      onCheckedChange={(v) => setRegisterForm({ ...registerForm, termsAccepted: v === true })}
+                      className="mt-1"
                     />
                     <Label htmlFor="terms" className="text-xs text-muted-foreground leading-tight cursor-pointer">
                       <Trans
@@ -726,12 +724,11 @@ const Auth = () => {
 
                   {/* Consentement marketing : facultatif, non coché par défaut (RGPD) */}
                   <div className="flex items-start space-x-2 my-4">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       id="marketing"
                       checked={registerForm.marketingConsent}
-                      onChange={(e) => setRegisterForm({ ...registerForm, marketingConsent: e.target.checked })}
-                      className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                      onCheckedChange={(v) => setRegisterForm({ ...registerForm, marketingConsent: v === true })}
+                      className="mt-1"
                     />
                     <Label htmlFor="marketing" className="text-xs text-muted-foreground leading-tight cursor-pointer">
                       J'accepte de recevoir les nouveautés et offres de Spovio par email (facultatif, modifiable à tout moment).

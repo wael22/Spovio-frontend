@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { authService } from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-
+import { Checkbox } from '@/components/ui/checkbox';
 // Lien des CGU : mettre le même que dans la page d'inscription (Auth.tsx)
 const CGU_URL = '/terms';
 const MIN_AGE = 18;
@@ -100,7 +100,7 @@ export default function CompleteProfileGate({ children }: { children: ReactNode 
                                     </div>
                                 )}
                                 <label className="flex cursor-pointer items-start gap-2 text-sm">
-                                    <input type="checkbox" className="mt-0.5 h-4 w-4" checked={acceptCgu} onChange={(e) => setAcceptCgu(e.target.checked)} />
+                                    <Checkbox className="mt-0.5" checked={acceptCgu} onCheckedChange={(v) => setAcceptCgu(v === true)} />
                                     <span>
                                         J'accepte les{' '}
                                         <a href={CGU_URL} target="_blank" rel="noopener noreferrer" className="underline">conditions générales d'utilisation</a>
@@ -108,7 +108,7 @@ export default function CompleteProfileGate({ children }: { children: ReactNode 
                                     </span>
                                 </label>
                                 <label className="flex cursor-pointer items-start gap-2 text-sm">
-                                    <input type="checkbox" className="mt-0.5 h-4 w-4" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
+                                    <Checkbox className="mt-0.5" checked={marketing} onCheckedChange={(v) => setMarketing(v === true)} />
                                     <span>J'accepte de recevoir les actualités et offres de Spovio (facultatif)</span>
                                 </label>
                                 {error && <p className="text-sm text-red-600">{error}</p>}
