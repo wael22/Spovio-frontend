@@ -51,9 +51,13 @@ const ClubManagement: React.FC<ClubManagementProps> = ({ onStatsUpdate, onDataCh
     });
     const [courtFormData, setCourtFormData] = useState({
         name: '', camera_url: '', camera_url_2: '', qr_code: '', short_code: '', has_audio: true, has_ai: false,
+        ai_analysis_mode: 'serves' as 'serves' | 'full',
         has_scoreboard: false, scoreboard_ref: '', scoreboard_active: true
     });
     const [addHasScoreboard, setAddHasScoreboard] = useState(false);
+    const [addHasAi, setAddHasAi] = useState(false);
+    const [addCameraUrl2, setAddCameraUrl2] = useState('');
+    const [addAiAnalysisMode, setAddAiAnalysisMode] = useState<'serves' | 'full'>('serves');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showLogoModal, setShowLogoModal] = useState(false);
     const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -648,6 +652,7 @@ const ClubManagement: React.FC<ClubManagementProps> = ({ onStatsUpdate, onDataCh
                                                             short_code: court.short_code || '',
                                                             has_audio: court.has_audio !== false,
                                                             has_ai: court.has_ai === true,
+                                                            ai_analysis_mode: (court.ai_analysis_mode === 'full' ? 'full' : 'serves'),
                                                             has_scoreboard: !!court.has_scoreboard,
                                                             scoreboard_ref: court.scoreboard_ref || '',
                                                             scoreboard_active: court.scoreboard_active !== false
@@ -712,9 +717,10 @@ const ClubManagement: React.FC<ClubManagementProps> = ({ onStatsUpdate, onDataCh
                         const courtData = {
                             name: formData.get('court-name') as string,
                             camera_url: formData.get('camera-url') as string,
-                            camera_url_2: (formData.get('camera-url-2') as string) || '',
+                            camera_url_2: addCameraUrl2.trim(),
                             has_audio: formData.get('has-audio') === 'on',
-                            has_ai: formData.get('has-ai') === 'on',
+                            has_ai: addHasAi,
+                            ai_analysis_mode: (addHasAi && addCameraUrl2.trim()) ? addAiAnalysisMode : 'serves',
                             has_scoreboard: addHasScoreboard,
                             scoreboard_ref: addHasScoreboard ? (formData.get('scoreboard-ref') as string) : null,
                             scoreboard_active: addHasScoreboard
@@ -726,6 +732,9 @@ const ClubManagement: React.FC<ClubManagementProps> = ({ onStatsUpdate, onDataCh
                         adminService.createCourt(selectedClub.id, courtData)
                             .then(() => {
                                 setShowCourtModal(false);
+                                setAddHasAi(false);
+                                setAddCameraUrl2('');
+                                setAddAiAnalysisMode('serves');
                                 loadClubs();
                             })
                             .catch(err => console.error('Error creating court:', err))
@@ -756,6 +765,11 @@ const ClubManagement: React.FC<ClubManagementProps> = ({ onStatsUpdate, onDataCh
                             <Input
                                 id="camera-url-2"
                                 name="camera-url-2"
+                                value={addCameraUrl2}
+                                onChange={(e) => {
+                                    setAddCameraUrl2(e.target.value);
+                                    if (!e.target.value.trim()) setAddAiAnalysisMode('serves');
+                                }}
                                 placeholder="rtsp://... ou http://... (optionnel)"
                             />
                             <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -779,18 +793,51 @@ const ClubManagement: React.FC<ClubManagementProps> = ({ onStatsUpdate, onDataCh
                             </div>
                         </div>
 
-                        <div className="flex items-center space-x-2 p-3 border rounded-lg">
-                            <input
-                                id="has-ai"
-                                name="has-ai"
-                                type="checkbox"
-                                defaultChecked={false}
-                                className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-purple-600 dark:text-purple-400 focus:ring-purple-500"
-                            />
-                            <label htmlFor="has-ai" className="text-sm text-gray-700 dark:text-gray-300 cursor-pointer flex items-center gap-1.5">
-                                <Sparkles className="h-4 w-4 text-purple-500" />
-                                Terrain équipé pour l'analyse IA
-                            </label>
+                        <div className="space-y-3 p-3 border rounded-lg">
+                            <div className="flex items-center space-x-2">
+                                <input
+                                    id="has-ai"
+                                    name="has-ai"
+                                    type="checkbox"
+                                    checked={addHasAi}
+                                    onChange={(e) => {
+                                        setAddHasAi(e.target.checked);
+                                        if (!e.target.checked) setAddAiAnalysisMode('serves');
+                                    }}
+                                    className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-purple-600 dark:text-purple-400 focus:ring-purple-500"
+                                />
+                                <label htmlFor="has-ai" className="text-sm text-gray-700 dark:text-gray-300 cursor-pointer flex items-center gap-1.5">
+                                    <Sparkles className="h-4 w-4 text-purple-500" />
+                                    Terrain équipé pour l'analyse IA
+                                </label>
+                            </div>
+                            {addHasAi && addCameraUrl2.trim() && (
+                                <div className="pl-6 space-y-2 border-t pt-2.5" role="radiogroup" aria-label="Type d'analyse IA">
+                                    <p className="text-xs font-medium text-muted-foreground">Type d'analyse IA (2 caméras détectées)</p>
+                                    <label className="flex items-center gap-2 text-sm cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            name="add-ai-mode"
+                                            value="serves"
+                                            checked={addAiAnalysisMode === 'serves'}
+                                            onChange={() => setAddAiAnalysisMode('serves')}
+                                            className="accent-purple-600"
+                                        />
+                                        <span>Services uniquement <span className="text-xs text-muted-foreground">(1 caméra - EC2 test)</span></span>
+                                    </label>
+                                    <label className="flex items-center gap-2 text-sm cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            name="add-ai-mode"
+                                            value="full"
+                                            checked={addAiAnalysisMode === 'full'}
+                                            onChange={() => setAddAiAnalysisMode('full')}
+                                            className="accent-purple-600"
+                                        />
+                                        <span>Toutes fonctionnalités <span className="text-xs text-muted-foreground">(2 caméras - EC2 Milan)</span></span>
+                                    </label>
+                                </div>
+                            )}
                         </div>
 
                         <div className="flex items-center space-x-2 p-3 border rounded-lg">
@@ -961,18 +1008,51 @@ const ClubManagement: React.FC<ClubManagementProps> = ({ onStatsUpdate, onDataCh
                             </label>
                         </div>
 
-                        <div className="flex items-center space-x-2 p-3 border rounded-lg">
-                            <input
-                                id="edit-has-ai"
-                                type="checkbox"
-                                checked={courtFormData.has_ai}
-                                onChange={(e) => setCourtFormData(prev => ({ ...prev, has_ai: e.target.checked }))}
-                                className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-purple-600 dark:text-purple-400 focus:ring-purple-500"
-                            />
-                            <label htmlFor="edit-has-ai" className="text-sm text-gray-700 dark:text-gray-300 cursor-pointer flex items-center gap-1.5">
-                                <Sparkles className="h-4 w-4 text-purple-500" />
-                                Terrain équipé pour l'analyse IA
-                            </label>
+                        <div className="space-y-3 p-3 border rounded-lg">
+                            <div className="flex items-center space-x-2">
+                                <input
+                                    id="edit-has-ai"
+                                    type="checkbox"
+                                    checked={courtFormData.has_ai}
+                                    onChange={(e) => setCourtFormData(prev => ({
+                                        ...prev,
+                                        has_ai: e.target.checked,
+                                        ai_analysis_mode: e.target.checked ? prev.ai_analysis_mode : 'serves'
+                                    }))}
+                                    className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-purple-600 dark:text-purple-400 focus:ring-purple-500"
+                                />
+                                <label htmlFor="edit-has-ai" className="text-sm text-gray-700 dark:text-gray-300 cursor-pointer flex items-center gap-1.5">
+                                    <Sparkles className="h-4 w-4 text-purple-500" />
+                                    Terrain équipé pour l'analyse IA
+                                </label>
+                            </div>
+                            {courtFormData.has_ai && Boolean(courtFormData.camera_url_2?.trim()) && (
+                                <div className="pl-6 space-y-2 border-t pt-2.5" role="radiogroup" aria-label="Type d'analyse IA">
+                                    <p className="text-xs font-medium text-muted-foreground">Type d'analyse IA (2 caméras détectées)</p>
+                                    <label className="flex items-center gap-2 text-sm cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            name="edit-ai-mode"
+                                            value="serves"
+                                            checked={courtFormData.ai_analysis_mode === 'serves'}
+                                            onChange={() => setCourtFormData(prev => ({ ...prev, ai_analysis_mode: 'serves' }))}
+                                            className="accent-purple-600"
+                                        />
+                                        <span>Services uniquement <span className="text-xs text-muted-foreground">(1 caméra - EC2 test)</span></span>
+                                    </label>
+                                    <label className="flex items-center gap-2 text-sm cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            name="edit-ai-mode"
+                                            value="full"
+                                            checked={courtFormData.ai_analysis_mode === 'full'}
+                                            onChange={() => setCourtFormData(prev => ({ ...prev, ai_analysis_mode: 'full' }))}
+                                            className="accent-purple-600"
+                                        />
+                                        <span>Toutes fonctionnalités <span className="text-xs text-muted-foreground">(2 caméras - EC2 Milan)</span></span>
+                                    </label>
+                                </div>
+                            )}
                         </div>
 
                         <div className="flex items-center space-x-2 p-3 border rounded-lg">
