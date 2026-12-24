@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { aiAnalysisService, AIMatchAnalysis } from '@/lib/api';
+import { aiAnalysisService, AIMatchAnalysis, AIAnalysisMode } from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -42,7 +42,9 @@ export const AIMatchAnalysisManagement: React.FC = () => {
     const [showTriggerModal, setShowTriggerModal] = useState<boolean>(false);
     const [testMatchId, setTestMatchId] = useState<string>('lightsail_207_1793406574_2f385d35');
     const [testS3Key, setTestS3Key] = useState<string>('lightsail_207_1793406574_2f385d35/cam_1_4k.mp4');
+    const [testCam2S3Key, setTestCam2S3Key] = useState<string>('');
     const [testS3Bucket, setTestS3Bucket] = useState<string>('spovio-temp-4k-recordings');
+    const [testAnalysisMode, setTestAnalysisMode] = useState<AIAnalysisMode>('serves');
     const [triggerLoading, setTriggerLoading] = useState<boolean>(false);
 
     // Detail modal
@@ -77,7 +79,9 @@ export const AIMatchAnalysisManagement: React.FC = () => {
             const res = await aiAnalysisService.triggerTest({
                 match_id: testMatchId.trim() || undefined,
                 s3_key: testS3Key.trim() || undefined,
-                s3_bucket: testS3Bucket.trim() || undefined
+                cam2_s3_key: testAnalysisMode === 'full' ? (testCam2S3Key.trim() || undefined) : undefined,
+                s3_bucket: testS3Bucket.trim() || undefined,
+                analysis_mode: testAnalysisMode,
             });
 
             if (res.data?.success) {
@@ -293,6 +297,7 @@ export const AIMatchAnalysisManagement: React.FC = () => {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Match ID</TableHead>
+                                        <TableHead>Mode / Instance</TableHead>
                                         <TableHead>Statut</TableHead>
                                         <TableHead>Échanges & Frappes</TableHead>
                                         <TableHead>Vidéo (Résolution / Durée)</TableHead>
@@ -312,6 +317,26 @@ export const AIMatchAnalysisManagement: React.FC = () => {
                                                 {/* Match ID */}
                                                 <TableCell className="font-mono text-xs font-semibold">
                                                     {item.match_id}
+                                                </TableCell>
+
+                                                {/* Mode / Instance */}
+                                                <TableCell className="text-xs">
+                                                    <div className="flex flex-col gap-1 items-start">
+                                                        {item.analysis_mode === 'full' ? (
+                                                            <Badge className="bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30 text-[10px]">
+                                                                All Features
+                                                            </Badge>
+                                                        ) : (
+                                                            <Badge variant="outline" className="text-[10px]">
+                                                                Only Serves
+                                                            </Badge>
+                                                        )}
+                                                        {item.assigned_instance_id && (
+                                                            <span className="font-mono text-[10px] text-muted-foreground">
+                                                                {item.assigned_instance_id}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </TableCell>
 
                                                 {/* Status */}
@@ -420,6 +445,52 @@ export const AIMatchAnalysisManagement: React.FC = () => {
                     </DialogHeader>
 
                     <div className="space-y-4 py-2">
+                        <div className="space-y-2">
+                            <Label>Mode d'analyse</Label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Mode d'analyse test">
+                                <label
+                                    className={`flex items-start gap-2.5 p-2.5 rounded-md border cursor-pointer text-xs ${
+                                        testAnalysisMode === 'serves'
+                                            ? 'border-primary bg-primary/10'
+                                            : 'border-border hover:bg-muted/50'
+                                    }`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="test-ai-mode"
+                                        value="serves"
+                                        checked={testAnalysisMode === 'serves'}
+                                        onChange={() => setTestAnalysisMode('serves')}
+                                        className="mt-0.5 accent-primary"
+                                    />
+                                    <div>
+                                        <div className="font-semibold">Only Serves</div>
+                                        <div className="text-[11px] text-muted-foreground">EC2 test (1 cam)</div>
+                                    </div>
+                                </label>
+                                <label
+                                    className={`flex items-start gap-2.5 p-2.5 rounded-md border cursor-pointer text-xs ${
+                                        testAnalysisMode === 'full'
+                                            ? 'border-primary bg-primary/10'
+                                            : 'border-border hover:bg-muted/50'
+                                    }`}
+                                >
+                                    <input
+                                        type="radio"
+                                        name="test-ai-mode"
+                                        value="full"
+                                        checked={testAnalysisMode === 'full'}
+                                        onChange={() => setTestAnalysisMode('full')}
+                                        className="mt-0.5 accent-primary"
+                                    />
+                                    <div>
+                                        <div className="font-semibold">All Features</div>
+                                        <div className="text-[11px] text-muted-foreground">2 EC2 équilibrés (2 cams)</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
                         <div className="space-y-1.5">
                             <Label htmlFor="match_id">Identifiant du Match (match_id)</Label>
                             <Input
@@ -431,17 +502,29 @@ export const AIMatchAnalysisManagement: React.FC = () => {
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="s3_key">Clé S3 de la vidéo 4K (s3_key)</Label>
+                            <Label htmlFor="s3_key">Clé S3 Caméra 1 (s3_key)</Label>
                             <Input
                                 id="s3_key"
                                 value={testS3Key}
                                 onChange={e => setTestS3Key(e.target.value)}
-                                placeholder="ex: recordings/match_demo_123.mp4"
+                                placeholder="ex: recordings/match_demo_123/cam_1_4k.mp4"
                             />
                             <p className="text-[11px] text-muted-foreground">
                                 Par défaut : fichier réel 4K déjà disponible sur votre bucket S3.
                             </p>
                         </div>
+
+                        {testAnalysisMode === 'full' && (
+                            <div className="space-y-1.5">
+                                <Label htmlFor="cam2_s3_key">Clé S3 Caméra 2 (cam2_s3_key) *</Label>
+                                <Input
+                                    id="cam2_s3_key"
+                                    value={testCam2S3Key}
+                                    onChange={e => setTestCam2S3Key(e.target.value)}
+                                    placeholder="ex: recordings/match_demo_123/cam_2_4k.mp4"
+                                />
+                            </div>
+                        )}
 
                         <div className="space-y-1.5">
                             <Label htmlFor="s3_bucket">Bucket S3</Label>
