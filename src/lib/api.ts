@@ -542,14 +542,21 @@ export const recoveryService = {
 };
 
 //  AI Match Analysis Service (AI Worker)
+export type AIAnalysisMode = 'serves' | 'full';
+
 export interface AIMatchAnalysis {
     id: number;
     match_id: string;
     video_id?: number | null;
     court_id?: number | null;
     status: 'pending' | 'processing' | 'completed' | 'failed';
+    analysis_mode?: AIAnalysisMode;
+    assigned_instance_id?: string | null;
     s3_bucket?: string | null;
     s3_key?: string | null;
+    cam2_s3_key?: string | null;
+    video_url?: string | null;
+    cam2_video_url?: string | null;
     stats?: {
         total_rallies?: number;
         total_hits?: number;
@@ -577,8 +584,19 @@ export interface AIMatchAnalysis {
 
 export const aiAnalysisService = {
     getAnalyses: (limit = 50) => api.get<{ success: boolean; analyses: AIMatchAnalysis[]; total: number }>(`/ai/results?limit=${limit}`),
-    triggerTest: (data?: { match_id?: string; s3_key?: string; s3_bucket?: string }) => api.post('/ai/trigger-test', data || {}),
-    analyzeVideo: (videoId: string | number) => api.post<{ success: boolean; message: string; analysis?: AIMatchAnalysis }>(`/ai/analyze-video/${videoId}`),
+    triggerTest: (data?: {
+        match_id?: string;
+        s3_key?: string;
+        cam2_s3_key?: string;
+        cam2_video_url?: string;
+        s3_bucket?: string;
+        analysis_mode?: AIAnalysisMode;
+    }) => api.post('/ai/trigger-test', data || {}),
+    analyzeVideo: (videoId: string | number, analysisMode: AIAnalysisMode = 'serves') =>
+        api.post<{ success: boolean; message: string; analysis?: AIMatchAnalysis; assigned_instance_id?: string | null }>(
+            `/ai/analyze-video/${videoId}`,
+            { analysis_mode: analysisMode }
+        ),
     deleteAnalysis: (id: number) => api.delete(`/ai/results/${id}`),
 };
 

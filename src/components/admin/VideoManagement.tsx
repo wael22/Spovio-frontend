@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { adminService, aiAnalysisService } from '@/lib/api';
+import { adminService, aiAnalysisService, AIAnalysisMode } from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,8 @@ interface VideoData {
     bunny_title?: string;
     player_name: string;
     club_name?: string;
+    court_id?: number | null;
+    camera_index?: number;
     recorded_at: string;
     duration?: number;
     deletion_mode?: string;
@@ -48,13 +50,26 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
     const [bunnyVideoId, setBunnyVideoId] = useState('');
     const [bunnyUrl, setBunnyUrl] = useState('');
     const [analyzingVideoId, setAnalyzingVideoId] = useState<string | null>(null);
+    const [showAiModeDialog, setShowAiModeDialog] = useState(false);
+    const [aiTargetVideo, setAiTargetVideo] = useState<VideoData | null>(null);
+    const [selectedAiMode, setSelectedAiMode] = useState<AIAnalysisMode>('serves');
 
-    const handleTriggerAI = async (videoId: string) => {
+    const videoHasTwoCameras = (video: VideoData | null): boolean => {
+        if (!video) return false;
+        const court = courts.find((c: any) => String(c.id) === String(video.court_id));
+        if (!court) return false;
+        if (Array.isArray(court.cameras) && court.cameras.length >= 2) return true;
+        return Boolean(court.camera_url_2);
+    };
+
+    const handleTriggerAI = async (videoId: string, mode: AIAnalysisMode = 'serves') => {
         setAnalyzingVideoId(videoId);
         try {
-            const resp = await aiAnalysisService.analyzeVideo(videoId);
+            const resp = await aiAnalysisService.analyzeVideo(videoId, mode);
             if (resp.data.success) {
                 toast.success(resp.data.message || "Analyse IA lancée avec succès !");
+                setShowAiModeDialog(false);
+                setAiTargetVideo(null);
                 loadVideos();
             } else {
                 toast.error(resp.data.message || "Échec du lancement de l'analyse IA");
@@ -63,6 +78,16 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
             toast.error(err.response?.data?.error || "Erreur lors du lancement de l'analyse IA");
         } finally {
             setAnalyzingVideoId(null);
+        }
+    };
+
+    const handleClickAnalyzeAI = (video: VideoData) => {
+        if (videoHasTwoCameras(video)) {
+            setAiTargetVideo(video);
+            setSelectedAiMode('serves');
+            setShowAiModeDialog(true);
+        } else {
+            handleTriggerAI(video.id, 'serves');
         }
     };
 
@@ -473,7 +498,7 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
                                                 <DropdownMenuContent align="end" className="w-64">
                                                     {/* AI Analysis trigger */}
                                                     <DropdownMenuItem
-                                                        onClick={() => handleTriggerAI(video.id)}
+                                                        onClick={() => handleClickAnalyzeAI(video)}
                                                         disabled={analyzingVideoId === video.id || video.ai_status === 'processing'}
                                                         className="cursor-pointer text-purple-600 dark:text-purple-400 font-medium"
                                                     >
@@ -485,7 +510,9 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
                                                         <div className="flex-1">
                                                             <div>⚡ Lancer l'Analyse IA</div>
                                                             <div className="text-xs text-muted-foreground">
-                                                                {video.ai_status === 'completed' ? 'Relancer le calcul des stats' : 'Démarrer le calcul IA'}
+                                                                {videoHasTwoCameras(video)
+                                                                    ? 'Choisir : Services ou Toutes fonctionnalités'
+                                                                    : (video.ai_status === 'completed' ? 'Relancer le calcul (Services)' : 'Démarrer le calcul IA (Services)')}
                                                             </div>
                                                         </div>
                                                     </DropdownMenuItem>
@@ -577,6 +604,96 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
                     )}
                 </CardContent>
             </Card>
+
+            {/* AI Analysis Mode Dialog (only shown for 2-camera courts) */}
+            <Dialog open={showAiModeDialog} onOpenChange={setShowAiModeDialog}>
+                <DialogContent className="sm:max-w-[460px]">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Cpu className="h-5 w-5 text-purple-600" />
+                            Choisir le mode d'Analyse IA
+                        </DialogTitle>
+                        <DialogDescription>
+                            Ce terrain dispose de 2 caméras. Sélectionnez le type d'analyse pour{' '}
+                            <span className="font-medium text-foreground">
+                                {aiTargetVideo?.title || aiTargetVideo?.bunny_title || 'cette vidéo'}
+                            </span>.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-3 py-2" role="radiogroup" aria-label="Mode d'analyse IA">
+                        <label
+                            className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                                selectedAiMode === 'serves'
+                                    ? 'border-purple-500 bg-purple-500/10'
+                                    : 'border-border hover:bg-muted/50'
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="video-ai-mode"
+                                value="serves"
+                                checked={selectedAiMode === 'serves'}
+                                onChange={() => setSelectedAiMode('serves')}
+                                className="mt-1 accent-purple-600"
+                            />
+                            <div>
+                                <div className="font-medium text-sm">Only Serves (Services uniquement)</div>
+                                <div className="text-xs text-muted-foreground">
+                                    Exécuté sur l'instance EC2 <code>test</code> (1 caméra).
+                                </div>
+                            </div>
+                        </label>
+
+                        <label
+                            className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                                selectedAiMode === 'full'
+                                    ? 'border-purple-500 bg-purple-500/10'
+                                    : 'border-border hover:bg-muted/50'
+                            }`}
+                        >
+                            <input
+                                type="radio"
+                                name="video-ai-mode"
+                                value="full"
+                                checked={selectedAiMode === 'full'}
+                                onChange={() => setSelectedAiMode('full')}
+                                className="mt-1 accent-purple-600"
+                            />
+                            <div>
+                                <div className="font-medium text-sm">All Features (Toutes fonctionnalités)</div>
+                                <div className="text-xs text-muted-foreground">
+                                    Équilibré automatiquement entre les 2 instances EC2 dédiées (2 caméras).
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => setShowAiModeDialog(false)}
+                            disabled={Boolean(analyzingVideoId)}
+                        >
+                            Annuler
+                        </Button>
+                        <Button
+                            onClick={() => aiTargetVideo && handleTriggerAI(aiTargetVideo.id, selectedAiMode)}
+                            disabled={!aiTargetVideo || Boolean(analyzingVideoId)}
+                            className="bg-purple-600 hover:bg-purple-700 text-white"
+                        >
+                            {analyzingVideoId ? (
+                                <>
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    Lancement...
+                                </>
+                            ) : (
+                                <>Lancer l'analyse</>
+                            )}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             {/* Manual URL Dialog */}
             <Dialog open={showManualUrlDialog} onOpenChange={setShowManualUrlDialog}>
