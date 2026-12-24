@@ -28,6 +28,7 @@ interface ClubData {
     access?: {
         is_owner: boolean;
         permissions: string[];
+        team_enabled?: boolean;
     };
 }
 
@@ -84,7 +85,10 @@ const ClubDashboard: React.FC = () => {
     const isOwner = dashboardData.access ? dashboardData.access.is_owner : true;
     const can = (permission: string) =>
         isOwner || (dashboardData.access?.permissions || []).includes(permission);
-    const visibleTabs = TABS.filter((tab) => (tab.permission ? can(tab.permission) : isOwner));
+    // L'équipe du club n'apparaît que si le serveur l'a activée (CLUB_TEAM_ENABLED)
+    const teamEnabled = dashboardData.access?.team_enabled === true;
+    const visibleTabs = TABS.filter((tab) =>
+        tab.value === 'equipe' ? isOwner && teamEnabled : (tab.permission ? can(tab.permission) : isOwner));
     const currentTab = visibleTabs.some((tab) => tab.value === activeTab) ? activeTab : (visibleTabs[0]?.value || '');
 
     if (loading) {
@@ -233,7 +237,7 @@ const ClubDashboard: React.FC = () => {
                     </TabsContent>
                     )}
 
-                    {isOwner && (
+                    {isOwner && teamEnabled && (
                     <TabsContent value="equipe" className="mt-6">
                         <ClubTeamTab clubName={dashboardData.club?.name || ''} />
                     </TabsContent>
