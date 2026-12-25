@@ -1,5 +1,6 @@
 import { Layout } from "@/components/layout/Layout";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 
 // CGU SPOVIO SARL – MySmash, version 2.0 (en vigueur au 21 décembre 2026).
 // Source : document Google « CONDITIONS GÉNÉRALES D'UTILISATION (CGU) ».
@@ -20,7 +21,7 @@ const TermsPage = () => {
                         <p className="text-lg text-foreground mb-8">SPOVIO SARL – MySmash</p>
 
                         <div className="prose prose-invert max-w-none space-y-8 text-muted-foreground">
-                            <p>En vigueur à compter du 21 décembre 2026 · Version 2.0</p>
+                            <p>En vigueur à compter du 21 décembre 2026 · Version 2.0 · <Link to="/terms/v1" className="text-primary hover:underline">Version précédente (1.0)</Link></p>
 
                             <div className="space-y-4">
                                 <p>Les présentes Conditions Générales d'Utilisation (ci-après les « CGU ») régissent l'accès et l'utilisation de l'ensemble des services proposés par SPOVIO SARL (ci-après « SPOVIO », « la Société » ou « Nous »), notamment à travers son site internet <a href="https://spovio.net" className="text-primary hover:underline">https://spovio.net</a>, sa plateforme MySmash, ses applications et toute autre interface numérique associée.</p>

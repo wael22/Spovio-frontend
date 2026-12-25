@@ -23,6 +23,8 @@ const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Privacy = lazy(() => import("./pages/Privacy"));
+const TermsV1 = lazy(() => import("./pages/TermsV1"));
+const PrivacyV1 = lazy(() => import("./pages/PrivacyV1"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const CourtRedirect = lazy(() => import("./pages/CourtRedirect"));
 const ShareRedirect = lazy(() => import("./pages/ShareRedirect"));
@@ -80,6 +82,8 @@ const App = () => (
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/terms" element={<Terms />} />
                     <Route path="/privacy" element={<Privacy />} />
+                    <Route path="/terms/v1" element={<TermsV1 />} />
+                    <Route path="/privacy/v1" element={<PrivacyV1 />} />
                     <Route path="/c/:qrCode" element={<CourtRedirect />} />
                     <Route path="/s/:shareToken" element={<ShareRedirect />} />
                     <Route path="/match-live/:token" element={<MatchLivePublic />} />
