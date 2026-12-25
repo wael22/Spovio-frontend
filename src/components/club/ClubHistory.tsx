@@ -215,6 +215,7 @@ const ClubHistory: React.FC = () => {
                                 <TableHead>Joueur</TableHead>
                                 <TableHead>Action</TableHead>
                                 <TableHead>Crédits</TableHead>
+                                <TableHead>Par</TableHead>
                                 <TableHead>Date</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -241,6 +242,9 @@ const ClubHistory: React.FC = () => {
                                                     <span className="font-medium">{actionInfo.amount}</span>
                                                 </div>
                                             )}
+                                        </TableCell>
+                                        <TableCell className="text-sm">
+                                            {entry.performed_by_name || '—'}
                                         </TableCell>
                                         <TableCell className="text-sm text-gray-600 dark:text-gray-400">
                                             {formatDate(entry.performed_at)}
