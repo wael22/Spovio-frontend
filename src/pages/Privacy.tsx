@@ -18,7 +18,7 @@ const PrivacyPage = () => {
                         </h1>
 
                         <div className="prose prose-invert max-w-none space-y-8 text-muted-foreground">
-                            <p>Dernière mise à jour : {new Date().toLocaleDateString('fr-FR')}</p>
+                            <p>Dernière mise à jour : {new Date().toLocaleDateString('fr-FR')} · <Link to="/privacy/v1" className="text-primary hover:underline">Version précédente (1.0)</Link></p>
 
                             <div className="bg-card/50 p-6 rounded-lg border border-border">
                                 <p>
