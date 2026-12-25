@@ -41,7 +41,9 @@ import {
   MoreHorizontal,
   Sparkles,
   Clock,
+  Flag,
 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "react-i18next";
 import { VideoClipEditor } from "./VideoClipEditor";
 import { toast } from "sonner";
@@ -49,6 +51,7 @@ import { getMatchKey, getCleanVideoTitle } from "@/lib/videoUtils";
 import {
   clipService,
   videoService,
+  supportService,
   ServeSegment,
   VideoSegmentsResponse,
   VideoSegmentsSummary,
@@ -190,14 +193,25 @@ export function VideoPlayerModal({
     };
   }, []);
 
-  // Track Fullscreen state
+  // Track Fullscreen state (standard + Safari/iPad « webkit »)
   useEffect(() => {
     const onFsChange = () => {
       const container = playerContainerRef.current;
-      setIsFullscreen(Boolean(container && document.fullscreenElement === container));
+      const doc = document as any;
+      const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement;
+      const active = Boolean(container && fsEl === container);
+      setIsFullscreen(active);
+      if (!active) {
+        // sortie du plein écran : on rend la rotation libre (Android)
+        try { (screen.orientation as any)?.unlock?.(); } catch { /* non supporté */ }
+      }
     };
     document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+    };
   }, []);
 
   // Close speed menu on outside click
@@ -515,13 +529,38 @@ export function VideoPlayerModal({
   }, [handleSelectServe]);
 
   const toggleFullscreen = useCallback(() => {
-    const container = playerContainerRef.current;
-    if (!container) return;
-    if (document.fullscreenElement === container) {
-      document.exitFullscreen().catch(() => {});
-    } else {
-      container.requestFullscreen().catch(() => {});
+    const container = playerContainerRef.current as any;
+    const vid = videoRef.current as any;
+    const doc = document as any;
+
+    // Sortie du plein écran
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
+      try { Promise.resolve(exit?.call(doc)).catch(() => {}); } catch { /* déjà sorti */ }
+      return;
     }
+
+    // iPhone : Safari n'autorise le plein écran que sur la vidéo elle-même (lecteur natif, suit la rotation)
+    const request = container?.requestFullscreen || container?.webkitRequestFullscreen;
+    if (!container || !request) {
+      vid?.webkitEnterFullscreen?.();
+      return;
+    }
+
+    // Android / ordinateur / iPad : plein écran du lecteur, puis paysage sur téléphone
+    Promise.resolve(request.call(container))
+      .then(() => {
+        const isPhone = window.matchMedia?.("(pointer: coarse)").matches;
+        if (isPhone) {
+          try {
+            Promise.resolve((screen.orientation as any)?.lock?.("landscape")).catch(() => {});
+          } catch { /* rotation non verrouillable : l'utilisateur tourne le téléphone */ }
+        }
+      })
+      .catch(() => {
+        // plein écran refusé : dernier recours, plein écran natif de la vidéo
+        vid?.webkitEnterFullscreen?.();
+      });
   }, []);
 
   const toggleMute = useCallback(() => {
@@ -537,6 +576,39 @@ export function VideoPlayerModal({
       play: el ? !el.paused : false,
     };
     setCurrentVideo(companion);
+  };
+
+  // Demande de retrait (RGPD) : envoyée au support de l'admin, priorité haute
+  const [removalOpen, setRemovalOpen] = useState(false);
+  const [removalReason, setRemovalReason] = useState("");
+  const [removalSending, setRemovalSending] = useState(false);
+
+  const handleSendRemovalRequest = async () => {
+    if (!currentVideo) return;
+    setRemovalSending(true);
+    try {
+      const kind = isClip ? "clip" : "vidéo";
+      const lines = [
+        `Demande de retrait d'une ${kind} (droit d'opposition / effacement).`,
+        `${isClip ? "Clip" : "Vidéo"} #${currentVideo.id} : ${currentVideo.title || "sans titre"}`,
+        `Caméra ${currentVideo.camera_index || 1}`,
+        currentVideo.court_name ? `Terrain : ${currentVideo.court_name}` : "",
+        `Motif : ${removalReason.trim() || "non précisé"}`,
+      ].filter(Boolean);
+      const form = new FormData();
+      form.append("subject", `Demande de retrait – ${kind} #${currentVideo.id}`);
+      form.append("message", lines.join("\n"));
+      form.append("priority", "high");
+      await supportService.createMessage(form);
+      toast.success("Demande de retrait envoyée. L'équipe Spovio va la traiter rapidement.");
+      setRemovalOpen(false);
+      setRemovalReason("");
+    } catch (err: any) {
+      console.error("[VideoPlayer] Removal request error:", err);
+      toast.error(err?.response?.data?.error || "Impossible d'envoyer la demande. Réessayez plus tard.");
+    } finally {
+      setRemovalSending(false);
+    }
   };
 
   // Download handler
@@ -987,6 +1059,14 @@ export function VideoPlayerModal({
                       })}
                     </>
                   )}
+
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setRemovalOpen(true)}
+                    className="text-[11px] text-muted-foreground/70 focus:text-muted-foreground"
+                  >
+                    Demander le retrait
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -1109,6 +1189,28 @@ export function VideoPlayerModal({
                       </span>
                     </Button>
                   )}
+
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 shrink-0 text-muted-foreground"
+                        aria-label="Plus d'options"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="z-[60]">
+                      <DropdownMenuItem
+                        onClick={() => setRemovalOpen(true)}
+                        className="text-[11px] text-muted-foreground/70 focus:text-muted-foreground"
+                      >
+                        Demander le retrait
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
             </div>
@@ -1669,6 +1771,48 @@ export function VideoPlayerModal({
                   {t("modals.videoPlayer.confirmClipBtn", "Créer le highlight")}
                 </>
               )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Demande de retrait (RGPD) */}
+      <Dialog
+        open={removalOpen}
+        onOpenChange={(open) => {
+          if (!open && !removalSending) setRemovalOpen(false);
+        }}
+      >
+        <DialogContent className="max-w-[92vw] sm:max-w-md p-6 rounded-2xl z-[70]">
+          <DialogHeader className="space-y-2 text-left">
+            <DialogTitle className="flex items-center gap-2">
+              <Flag className="h-5 w-5 text-rose-500" />
+              Demander le retrait de {isClip ? "ce clip" : "cette vidéo"}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Vous apparaissez dans {isClip ? "ce clip" : "cette vidéo"} et ne souhaitez pas qu'{isClip ? "il" : "elle"} soit conservé{isClip ? "" : "e"} ou partagé{isClip ? "" : "e"} ?
+              Votre demande est envoyée à l'équipe Spovio, qui la traite rapidement.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label htmlFor="removal-reason" className="text-sm font-medium">Motif (facultatif)</label>
+            <Textarea
+              id="removal-reason"
+              value={removalReason}
+              onChange={(e) => setRemovalReason(e.target.value)}
+              placeholder="Ex. : je n'ai pas donné mon accord pour être filmé"
+              rows={3}
+              maxLength={1000}
+              className="resize-none"
+            />
+          </div>
+          <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 pt-2 sm:justify-end">
+            <Button type="button" variant="outline" disabled={removalSending} onClick={() => setRemovalOpen(false)}>
+              Annuler
+            </Button>
+            <Button type="button" variant="destructive" disabled={removalSending} onClick={handleSendRemovalRequest} className="gap-1.5">
+              {removalSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flag className="h-4 w-4" />}
+              Envoyer la demande
             </Button>
           </DialogFooter>
         </DialogContent>

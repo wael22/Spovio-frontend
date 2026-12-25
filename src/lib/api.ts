@@ -180,6 +180,9 @@ export const authService = {
     superAdminVerify2FA: (data: any) => api.post('/auth/super-admin/verify-2fa', data),
     superAdminSetup2FA: (data: any) => api.post('/auth/super-admin/setup-2fa', data),
     updateProfile: (data: any) => api.put('/auth/update-profile', data),
+    exportMyData: () => api.get('/account/export', { responseType: 'blob' }),
+    deleteMyAccount: (data: { confirm: string; password?: string; two_factor_code?: string }) => api.post('/account/delete', data),
+    completeProfile: (data: any) => api.post('/auth/complete-profile', data),
     updateClubInfo: (data: FormData) => api.put('/clubs/info', data, {
         headers: { 'Content-Type': 'multipart/form-data' }
     }),
@@ -311,6 +314,7 @@ export const supportService = {
     getMyMessages: () => api.get('/support/messages'),
     getAllMessages: (params: any) => api.get('/support/admin/messages', { params }),
     updateMessage: (messageId: string, data: any) => api.patch(`/support/admin/messages/${messageId}`, data),
+    removeVideoForRequest: (messageId: string | number, data: any = {}) => api.post(`/support/admin/messages/${messageId}/remove-video`, data),
 };
 
 // Notification Service
@@ -348,6 +352,27 @@ export const clubService = {
         clubService.updatePlayer(playerId, playerData),
     addCreditsToFollower: (playerId: string, credits: number) =>
         clubService.addCreditsToPlayer(playerId, credits),
+};
+
+// Équipe du club (sous-admins) — gérée par le responsable du club
+export type ClubTeamMember = {
+    id: number;
+    name: string;
+    email: string;
+    active: boolean;
+    permissions: string[];
+    created_at: string | null;
+    last_login_at: string | null;
+};
+
+export const clubTeamService = {
+    me: () => api.get('/club-team/me'),
+    listMembers: () => api.get('/club-team/members'),
+    addMember: (data: { first_name: string; last_name: string; password: string; permissions: string[] }) =>
+        api.post('/club-team/members', data),
+    updateMember: (id: number, data: { name?: string; permissions?: string[]; password?: string; active?: boolean }) =>
+        api.patch(`/club-team/members/${id}`, data),
+    deleteMember: (id: number) => api.delete(`/club-team/members/${id}`),
 };
 
 // Tutorial Service
@@ -654,6 +679,8 @@ export const organizerService = {
         return api.post<{ player: OrganizerPlayer }>(`/organizer/players/${id}/photo`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
     },
     // Enregistrement réel (désactivé côté serveur tant que ORGANIZER_RECORDING_ENABLED=false)
+        getFilmingCommitment: () => api.get('/organizer/filming-commitment'),
+    acceptFilmingCommitment: () => api.post('/organizer/filming-commitment', { accept: true }),
     startRecording: (id: string | number) =>
         api.post<{ match: MatchT; credits_balance: number }>(`/organizer/matches/${id}/recording/start`, {}, { timeout: 90000 }),
     stopRecording: (id: string | number) =>

@@ -160,7 +160,7 @@ const CourtControlPanel: React.FC<CourtControlPanelProps> = ({ clubId, clubName 
                                         <div>
                                             <h3 className="font-medium">{recording.player?.name}</h3>
                                             <p className="text-sm text-muted-foreground">
-                                                {recording.court?.name} • Depuis {new Date(recording.start_time).toLocaleTimeString()}
+                                                {recording.court?.name} • Depuis {new Date(recording.start_time.endsWith('Z') ? recording.start_time : recording.start_time + 'Z').toLocaleTimeString()}
                                             </p>
                                         </div>
                                     </div>

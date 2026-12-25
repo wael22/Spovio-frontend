@@ -66,6 +66,8 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
   const [teamB, setTeamB] = useState("");
   const [scoreMode, setScoreMode] = useState("ADV 9+STB");
   const [aiAnalyticsRequested, setAiAnalyticsRequested] = useState(false);
+  // Les autres joueurs doivent être prévenus qu'ils seront filmés (RGPD)
+  const [playersInformed, setPlayersInformed] = useState(false);
 
   // UI state
   const [clubs, setClubs] = useState<any[]>([]);
@@ -105,6 +107,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
       setTeamB("");
       setScoreMode("ADV 9+STB");
       setAiAnalyticsRequested(false);
+      setPlayersInformed(false);
 
       // Only clear QR code state if we don't have an initial one
       if (!initialQrCode) {
@@ -316,6 +319,12 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
       return;
     }
 
+    if (!playersInformed) {
+      setError("Confirmez avoir prévenu les autres joueurs qu'ils seront filmés.");
+      toast.error("Confirmez avoir prévenu les autres joueurs");
+      return;
+    }
+
     if (!user || !user.id) {
       setError("Utilisateur non authentifié");
       toast.error("Utilisateur non authentifié");
@@ -355,6 +364,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
         title: title || undefined,
         description: description || undefined,
         ai_analytics_requested: effectiveAiRequested,
+        players_informed: true,
         match_config: needsScore ? {
           team_a: teamA.trim(),
           team_b: teamB.trim(),
@@ -380,6 +390,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
       setTeamA("");
       setTeamB("");
       setScoreMode("ADV 9+STB");
+      setPlayersInformed(false);
     } catch (error: any) {
       console.error('Failed to start recording:', error);
       const errorMessage = error.response?.data?.error || 'Erreur lors du démarrage de l\'enregistrement';
@@ -409,12 +420,11 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
           : "border-border/30 bg-background/10 opacity-50 cursor-not-allowed"
         }`}
     >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="font-medium">{court.name}</p>
-          <p className="text-xs text-muted-foreground">Terrain #{court.number || court.id}</p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-medium truncate">{court.name}</p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-1">
           {court.has_ai && (
             <Badge variant="outline" className="border-purple-500/40 text-purple-400 text-[10px] gap-1 px-1.5 py-0">
               <Sparkles className="w-2.5 h-2.5" />
@@ -602,7 +612,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
                   <Loader2 className="h-5 w-5 animate-spin text-primary" />
                 </div>
               ) : courts.length > 0 ? (
-                <div className="space-y-2 max-h-60 overflow-y-auto">
+                <div className="space-y-2 max-h-60 overflow-y-auto overflow-x-hidden p-0.5">
                   {courts.map((court) => (
                     <CourtCard key={court.id} court={court} />
                   ))}
@@ -718,6 +728,20 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
                 </Button>
               </div>
             </div>
+
+            {/* Joueurs prévenus (obligatoire) */}
+            <div className="flex items-start gap-2 p-3 rounded-xl border border-primary/30 bg-primary/5">
+              <input
+                type="checkbox"
+                id="players-informed"
+                checked={playersInformed}
+                onChange={(e) => setPlayersInformed(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
+              />
+              <Label htmlFor="players-informed" className="text-xs leading-snug cursor-pointer">
+                Je confirme avoir prévenu les autres joueurs qu'ils seront filmés. Chacun peut demander le retrait de la vidéo depuis le lecteur. *
+              </Label>
+            </div>
           </div>
 
           {/* Actions */}
@@ -737,6 +761,7 @@ export function StartRecordingModal({ open, onOpenChange, onRecordingStarted, in
                 !selectedClub ||
                 !selectedCourt ||
                 !qrCode ||
+                !playersInformed ||
                 selectedCourtObj?.available === false
               }
               className="flex-1 gap-2 w-full"

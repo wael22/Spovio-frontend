@@ -31,6 +31,7 @@ const GuestRoute: React.FC<GuestRouteProps> = ({ children }) => {
             case 'organisateur':
                 return <Navigate to="/organisateur" replace />;
             case 'club':
+            case 'club_staff':
             case 'club_admin':
                 return <Navigate to="/club" replace />;
             case 'player':

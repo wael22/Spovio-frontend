@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Mail,
   Lock,
@@ -12,7 +13,8 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  Zap
+  Zap,
+  Calendar
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { authService } from "@/lib/api";
@@ -42,8 +44,33 @@ const Auth = () => {
     email: "",
     password: "",
     confirmPassword: "",
+    birthDate: "",
     termsAccepted: false,
+    marketingConsent: false,
   });
+
+  // Âge minimum pour s'inscrire (doit être le même que MIN_AGE dans le backend)
+  const MIN_AGE = 18;
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const ageFrom = (isoDate: string) => {
+    const birth = new Date(isoDate);
+    const now = new Date();
+    let age = now.getFullYear() - birth.getFullYear();
+    const m = now.getMonth() - birth.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;
+    return age;
+  };
+  // Messages des erreurs d'inscription renvoyées par le backend
+  const registerErrorMessages: Record<string, string> = {
+    birth_date_required: "La date de naissance est obligatoire.",
+    invalid_birth_date: "Date de naissance invalide.",
+    too_young: `Spovio est réservé aux joueurs de ${MIN_AGE} ans et plus.`,
+    cgu_required: "Vous devez accepter les CGU et la politique de confidentialité.",
+  };
+  const registerErrorText = (code?: string) => {
+    const first = (code || "").split(". ")[0];
+    return registerErrorMessages[first];
+  };
 
   const [googleTermsAccepted, setGoogleTermsAccepted] = useState(() => {
     // Charger la valeur depuis localStorage au montage du composant
@@ -145,7 +172,7 @@ const Auth = () => {
             let dest = "/dashboard";
             if (role === 'super_admin') {
               dest = "/admin";
-            } else if (role === 'club_admin' || role === 'club') {
+            } else if (role === 'club_admin' || role === 'club' || role === 'club_staff') {
               dest = "/club";
             } else if (role === 'organisateur') {
               dest = "/organisateur";
@@ -215,7 +242,7 @@ const Auth = () => {
         const role = result.user.role;
         if (role === 'super_admin') {
           navigate("/admin");
-        } else if (role === 'club_admin') {
+        } else if (role === 'club' || role === 'club_admin' || role === 'club_staff') {
           navigate("/club");
         } else if (role === 'organisateur') {
           navigate("/organisateur");
@@ -233,7 +260,7 @@ const Auth = () => {
       const errorKey = errorCode ? `auth.errors.${errorCode}` : 'auth.loginErrorDesc';
       toast({
         title: t("auth.loginError"),
-        description: t(errorKey, { defaultValue: error.message || t("auth.loginErrorDesc") }),
+        description: errorCode === 'account_suspended' ? "Ce compte a été suspendu par le responsable du club." : t(errorKey, { defaultValue: error.message || t("auth.loginErrorDesc") }),
         variant: "destructive",
       });
     } finally {
@@ -262,6 +289,24 @@ const Auth = () => {
       return;
     }
 
+    if (!registerForm.birthDate) {
+      toast({
+        title: t("auth.registrationError"),
+        description: registerErrorMessages.birth_date_required,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (ageFrom(registerForm.birthDate) < MIN_AGE) {
+      toast({
+        title: t("auth.registrationError"),
+        description: registerErrorMessages.too_young,
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -270,6 +315,9 @@ const Auth = () => {
         email: registerForm.email,
         password: registerForm.password,
         role: 'player',
+        birth_date: registerForm.birthDate,
+        accept_cgu: registerForm.termsAccepted,
+        marketing_consent: registerForm.marketingConsent,
       };
 
       const result = await register(userData);
@@ -292,7 +340,9 @@ const Auth = () => {
           email: "",
           password: "",
           confirmPassword: "",
+          birthDate: "",
           termsAccepted: false,
+          marketingConsent: false,
         });
         setMode("login");
         setLoginForm({ ...loginForm, email: userData.email });
@@ -301,7 +351,7 @@ const Auth = () => {
         const errorKey = errorCode ? `auth.errors.${errorCode}` : 'auth.registrationErrorDesc';
         toast({
           title: t("auth.registrationError"),
-          description: t(errorKey, { defaultValue: result.error || t("auth.registrationErrorDesc") }),
+          description: registerErrorText(errorCode) || t(errorKey, { defaultValue: result.error || t("auth.registrationErrorDesc") }),
           variant: "destructive",
         });
       }
@@ -312,7 +362,7 @@ const Auth = () => {
       const errorKey = errorCode ? `auth.errors.${errorCode}` : 'auth.registrationErrorDesc';
       toast({
         title: t("auth.registrationError"),
-        description: t(errorKey, { defaultValue: error?.message || t("auth.registrationErrorDesc") }),
+        description: registerErrorText(errorCode) || t(errorKey, { defaultValue: error?.message || t("auth.registrationErrorDesc") }),
         variant: "destructive",
       });
     } finally {
@@ -511,12 +561,11 @@ const Auth = () => {
                   </div>
 
                   <div className="flex items-start space-x-2 mb-4">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       id="google-terms-login"
                       checked={googleTermsAccepted}
-                      onChange={(e) => setGoogleTermsAccepted(e.target.checked)}
-                      className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                      onCheckedChange={(v) => setGoogleTermsAccepted(v === true)}
+                      className="mt-1"
                     />
                     <Label htmlFor="google-terms-login" className="text-xs text-muted-foreground leading-tight cursor-pointer">
                       <Trans
@@ -600,6 +649,23 @@ const Auth = () => {
                   </div>
 
                   <div className="space-y-2">
+                    <Label htmlFor="birth-date" className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                      Date de naissance
+                    </Label>
+                    <Input
+                      id="birth-date"
+                      type="date"
+                      max={todayIso}
+                      value={registerForm.birthDate}
+                      onChange={(e) => setRegisterForm({ ...registerForm, birthDate: e.target.value })}
+                      className="bg-card/50"
+                      required
+                    />
+                    <p className="text-xs text-muted-foreground">Spovio est réservé aux joueurs de {MIN_AGE} ans et plus.</p>
+                  </div>
+
+                  <div className="space-y-2">
                     <Label htmlFor="register-password" className="flex items-center gap-2">
                       <Lock className="h-4 w-4 text-muted-foreground" />
                       {t("auth.password")}
@@ -639,13 +705,11 @@ const Auth = () => {
 
                   {/* Checkbox CGU unique pour inscription classique ET Google */}
                   <div className="flex items-start space-x-2 my-4">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       id="terms"
                       checked={registerForm.termsAccepted}
-                      onChange={(e) => setRegisterForm({ ...registerForm, termsAccepted: e.target.checked })}
-                      className="mt-1 h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                      required
+                      onCheckedChange={(v) => setRegisterForm({ ...registerForm, termsAccepted: v === true })}
+                      className="mt-1"
                     />
                     <Label htmlFor="terms" className="text-xs text-muted-foreground leading-tight cursor-pointer">
                       <Trans
@@ -655,6 +719,19 @@ const Auth = () => {
                           privacy: <Link to="/privacy" className="text-primary hover:underline" />
                         }}
                       />
+                    </Label>
+                  </div>
+
+                  {/* Consentement marketing : facultatif, non coché par défaut (RGPD) */}
+                  <div className="flex items-start space-x-2 my-4">
+                    <Checkbox
+                      id="marketing"
+                      checked={registerForm.marketingConsent}
+                      onCheckedChange={(v) => setRegisterForm({ ...registerForm, marketingConsent: v === true })}
+                      className="mt-1"
+                    />
+                    <Label htmlFor="marketing" className="text-xs text-muted-foreground leading-tight cursor-pointer">
+                      J'accepte de recevoir les nouveautés et offres de Spovio par email (facultatif, modifiable à tout moment).
                     </Label>
                   </div>
 

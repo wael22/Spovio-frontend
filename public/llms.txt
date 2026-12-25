@@ -1,0 +1,13 @@
+# Spovio
+
+> Spovio is an AI-powered sports video platform that records, analyzes, and shares padel and tennis matches, with automatic highlights and performance insights.
+
+## Pages
+- [How it works](https://www.spovio.net/how-it-works)
+- [AI features](https://www.spovio.net/ai-features)
+- [About](https://www.spovio.net/about)
+- [Contact](https://www.spovio.net/contact)
+
+## Legal
+- [Terms](https://www.spovio.net/terms)
+- [Privacy](https://www.spovio.net/privacy)

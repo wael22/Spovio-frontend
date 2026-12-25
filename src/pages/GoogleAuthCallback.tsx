@@ -111,11 +111,15 @@ const GoogleAuthCallback = () => {
                     console.warn("GoogleAuthCallback: No token in response data");
                     throw new Error("No token received");
                 }
-            } catch (error) {
+            } catch (error: any) {
                 console.error("Google auth error:", error);
+                // Compte club, membre de club ou organisateur : connexion par email + mot de passe seulement
+                const notPlayer = error?.response?.data?.error === 'google_not_allowed_for_account';
                 toast({
                     title: "Erreur de connexion",
-                    description: "Échec de l'authentification Google",
+                    description: notPlayer
+                        ? "Ce compte (club ou organisateur) se connecte avec son email et son mot de passe, pas avec Google."
+                        : "Échec de l'authentification Google",
                     variant: "destructive"
                 });
                 navigate('/auth');
