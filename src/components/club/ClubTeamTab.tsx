@@ -22,14 +22,14 @@ import { clubTeamService, type ClubTeamMember } from '@/lib/api';
 const PERMISSION_HELP: Record<string, string> = {
     players: 'Voir les joueurs et abonnés du club, et leur offrir des crédits',
     credits: 'Acheter des crédits pour le club',
-    courts: 'Voir les terrains et arrêter un enregistrement en cours',
+    courts: 'Voir les terrains',
     videos: 'Voir les vidéos enregistrées dans le club',
     history: "Voir l'historique des actions du club",
 };
 
 const DEFAULT_LABELS: Record<string, string> = {
-    players: 'Joueurs (voir, offrir des crédits)',
-    credits: 'Achat de crédits pour le club',
+    players: 'Joueurs',
+    credits: 'Crédits',
     courts: 'Terrains',
     videos: 'Vidéos',
     history: 'Historique',
