@@ -733,3 +733,18 @@ export type PublicMatchLive = { login_required?: boolean;
     date: string; start: string; phase: string; live_url: string | null; rec_started_at: number | null;
 };
 export default api;
+
+// Joueurs du match : qui est J1, J2, J3, J4 dans l'analyse IA
+export type MatchPlayer = {
+    slot: number; label: string; team: 'A' | 'B'; name: string;
+    has_account: boolean; is_me: boolean; is_default_name: boolean;
+};
+export type MatchPlayersResponse = {
+    video_id: number; sport: string; my_slot: number | null;
+    can_edit_names: boolean; configured: boolean; players: MatchPlayer[];
+};
+export const matchPlayersService = {
+    get: (videoId: string | number) => api.get<MatchPlayersResponse>(`/videos/${videoId}/players`),
+    save: (videoId: string | number, data: Record<string, unknown>) =>
+        api.put<MatchPlayersResponse>(`/videos/${videoId}/players`, data),
+};
