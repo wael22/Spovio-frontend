@@ -45,6 +45,7 @@ const Credits = lazy(() => import("./pages/Credits"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Support = lazy(() => import("./pages/Support"));
 const Settings = lazy(() => import("./pages/Settings"));
+const AIMatchAnalytics = lazy(() => import("./pages/AIMatchAnalytics"));
 
 // Admin & Club pages — lazy loaded
 const Admin = lazy(() => import("./pages/Admin"));
@@ -90,6 +91,14 @@ const App = () => (
                     <Route path="/c/:qrCode" element={<CourtRedirect />} />
                     <Route path="/s/:shareToken" element={<ShareRedirect />} />
                     <Route path="/match-live/:token" element={<MatchLivePublic />} />
+                    <Route
+                      path="/analytics/:videoId"
+                      element={
+                        <ProtectedRoute requiredRole={['player', 'club', 'club_staff', 'organisateur', 'super_admin']}>
+                          <AIMatchAnalytics />
+                        </ProtectedRoute>
+                      }
+                    />
 
                     {/* Authentication */}
                     <Route

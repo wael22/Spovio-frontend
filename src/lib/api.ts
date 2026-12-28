@@ -748,3 +748,19 @@ export const matchPlayersService = {
     save: (videoId: string | number, data: Record<string, unknown>) =>
         api.put<MatchPlayersResponse>(`/videos/${videoId}/players`, data),
 };
+
+// AI Match Analytics : statistiques calculées par le moteur spovio-dataviewV2 (backend /api/ai-analytics)
+type AIAnalyticsResponse = import('@/types/aiAnalytics').AnalyticsResponse;
+export const aiMatchAnalyticsService = {
+    get: (videoId: string | number, engine: 'rules' | 'ai' = 'rules', signal?: AbortSignal) =>
+        api.get<AIAnalyticsResponse>(`/ai-analytics/${videoId}`, { signal, params: engine === 'ai' ? { engine } : undefined }),
+    status: (videoId: string | number) =>
+        api.get<{ video_id: number; available: boolean; can_upload: boolean }>(`/ai-analytics/${videoId}/status`),
+    uploadCsv: (videoId: string | number, files: File[]) => {
+        const form = new FormData();
+        files.forEach((f) => form.append('files', f, f.name));
+        return api.post<{ stored: boolean; players_detected: number }>(`/ai-analytics/${videoId}/csv`, form, {
+            headers: { 'Content-Type': 'multipart/form-data' }, timeout: 300000,
+        });
+    },
+};

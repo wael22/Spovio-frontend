@@ -11,7 +11,8 @@ import {
   Lock,
   Video,
   Sparkles,
-  Users
+  Users,
+  BarChart3
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,6 +51,7 @@ interface VideoCardModernProps {
   aiStatus?: string;
   onTriggerAI?: (id: string) => void;
   onSetupPlayers?: () => void;
+  onOpenAnalytics?: () => void;
 }
 
 export function VideoCardModern({
@@ -74,6 +76,7 @@ export function VideoCardModern({
   aiStatus,
   onTriggerAI,
   onSetupPlayers,
+  onOpenAnalytics,
 }: VideoCardModernProps) {
   const { t, i18n } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
@@ -242,6 +245,12 @@ export function VideoCardModern({
               <DropdownMenuItem onClick={onSetupPlayers} disabled={isExpired}>
                 <Users className="h-4 w-4 mr-2" />
                 {t('components.videoCard.menu.players', 'Joueurs du match')}
+              </DropdownMenuItem>
+            )}
+            {onOpenAnalytics && (
+              <DropdownMenuItem onClick={onOpenAnalytics} disabled={isExpired}>
+                <BarChart3 className="h-4 w-4 mr-2" />
+                {t('components.videoCard.menu.analytics', 'Analyse du match')}
               </DropdownMenuItem>
             )}
             {onDownload && (companionVideos.length > 1 ? (
