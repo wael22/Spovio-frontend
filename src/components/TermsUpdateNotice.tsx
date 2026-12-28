@@ -8,35 +8,36 @@ import { isProfileIncomplete } from "@/components/CompleteProfileGate";
 import { PadelBall, PadelRacket } from "@/components/how/PadelGear";
 
 /**
- * Annonce des nouvelles CGU (v2.1) et de la politique de confidentialité (v2.0).
- * Affichée une seule fois par compte et par navigateur, à l'ouverture du site.
+ * Nouvelles CGU et politique de confidentialité (version 2 du 26/12/2026) : fenêtre BLOQUANTE.
+ * L'utilisateur doit cliquer « J'accepte » pour continuer ; la croix le déconnecte.
+ * Mémorisé par compte et par navigateur (localStorage). Les liens s'ouvrent dans un nouvel onglet.
  * Pour une prochaine version : changer NOTICE_VERSION et EFFECTIVE_DATE.
  */
-const NOTICE_VERSION = "cgu-2.1";
+const NOTICE_VERSION = "cgu-2026-12-26";
 const EFFECTIVE_DATE = "2026-12-26";
 const HIDDEN_ON = ["/terms", "/privacy", "/auth", "/verify-email", "/reset-password", "/google-auth-callback", "/super-secret-login"];
 
 const TEXT = {
   fr: {
     title: "Nos nouvelles Conditions et Politique de confidentialité s'appliquent",
-    p1: "Depuis le 26 décembre 2026, nos Conditions d'utilisation (v2.1) et notre Politique de confidentialité (v2.0) mises à jour s'appliquent. Elles expliquent plus clairement le fonctionnement de Spovio et la manière dont nous traitons vos données.",
-    p2: "En continuant à utiliser Spovio, vous acceptez les Conditions mises à jour.",
-    p3: "Vous les retrouvez à tout moment en bas de chaque page du site.",
+    p1: "Depuis le 26 décembre 2026, nos Conditions d'utilisation et notre Politique de confidentialité mises à jour s'appliquent. Elles expliquent plus clairement le fonctionnement de Spovio et la manière dont nous traitons vos données.",
+    p2: "Pour continuer à utiliser Spovio, vous devez accepter les Conditions mises à jour.",
+    p3: "Si vous ne les acceptez pas, fermez cette fenêtre\u00a0: vous serez déconnecté.",
     terms: "Conditions d'utilisation",
     privacy: "Politique de confidentialité",
-    ok: "J'ai compris",
-    close: "Fermer",
+    ok: "J'accepte",
+    close: "Refuser et se déconnecter",
     doc: "CGU",
   },
   en: {
     title: "Our new Terms and Privacy Policy now apply",
-    p1: "Since 26 December 2026, our updated Terms of Use (v2.1) and Privacy Policy (v2.0) apply. They explain more clearly how Spovio works and how we handle your data.",
-    p2: "By continuing to use Spovio, you accept the updated Terms.",
-    p3: "You can find them at any time at the bottom of every page.",
+    p1: "Since 26 December 2026, our updated Terms of Use and Privacy Policy apply. They explain more clearly how Spovio works and how we handle your data.",
+    p2: "To keep using Spovio, you need to accept the updated Terms.",
+    p3: "If you do not accept them, close this window: you will be logged out.",
     terms: "Terms of Use",
     privacy: "Privacy Policy",
-    ok: "Got it",
-    close: "Close",
+    ok: "I accept",
+    close: "Decline and log out",
     doc: "TERMS",
   },
 };
@@ -91,7 +92,7 @@ function PadelScene({ docLabel }: { docLabel: string }) {
         animate={still ? { rotate: 4 } : { rotate: [4, 4, -4, 6, 4], scale: [1, 1, 1.08, 0.98, 1] }}
         transition={{ ...loop, times: [0, 0.47, 0.52, 0.6, 0.7] }}
       >
-        <div className="whitespace-nowrap font-sport text-[11px] sm:text-xs font-bold tracking-wide text-[#0B1120]">{docLabel} 2.1</div>
+        <div className="whitespace-nowrap font-sport text-[11px] sm:text-xs font-bold tracking-wide text-[#0B1120]">{docLabel} v2</div>
         <div className="mt-2 space-y-1.5">
           {[100, 85, 92, 70, 80].map((w, i) => (
             <div key={i} className="h-1.5 rounded-full bg-[#0B1120]/15" style={{ width: `${w}%` }} />
@@ -132,7 +133,7 @@ function PadelScene({ docLabel }: { docLabel: string }) {
 
 /* ---------- Fenêtre ---------- */
 export default function TermsUpdateNotice({ preview = false }: { preview?: boolean }) {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
   const { pathname } = useLocation();
   const { i18n } = useTranslation();
   const t = (i18n.language || "fr").startsWith("en") ? TEXT.en : TEXT.fr;
@@ -151,17 +152,28 @@ export default function TermsUpdateNotice({ preview = false }: { preview?: boole
     if (!alreadySeen(user.id)) setOpen(true);
   }, [preview, user, loading, pathname]);
 
-  const close = () => {
+  // « J'accepte » : seule façon de fermer la fenêtre et de continuer
+  const accept = () => {
     if (!preview) markSeen(user?.id);
     setOpen(false);
   };
 
+  // La croix : refus = déconnexion (rien n'est mémorisé, la fenêtre reviendra à la prochaine connexion)
+  const decline = async () => {
+    setOpen(false);
+    if (preview) return;
+    try { await logout(); } finally { window.location.assign("/"); }
+  };
+
+  // Page bloquée derrière : pas de défilement, Échap désactivé
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") e.preventDefault(); };
+    window.addEventListener("keydown", onKey, true);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey, true); };
+  }, [open]);
 
   return (
     <AnimatePresence>
@@ -178,8 +190,9 @@ export default function TermsUpdateNotice({ preview = false }: { preview?: boole
             transition={{ type: "spring", damping: 26, stiffness: 260 }}
           >
             <button
-              onClick={close}
+              onClick={decline}
               aria-label={t.close}
+              title={t.close}
               className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-night-soft"
             >
               <X className="h-6 w-6" />
@@ -201,20 +214,20 @@ export default function TermsUpdateNotice({ preview = false }: { preview?: boole
 
               <div className="mt-auto pt-6 space-y-3">
                 <button
-                  onClick={close}
+                  onClick={accept}
                   className="w-full min-h-[54px] rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ink bg-cyan-spovio px-6 font-sport text-lg font-semibold text-[#0B1120] transition hover:brightness-95 active:scale-[.99]"
                 >
                   {t.ok}
                 </button>
                 <div className="grid grid-cols-2 gap-3">
                   <Link
-                    to="/terms" onClick={close}
+                    to="/terms" target="_blank" rel="noopener noreferrer"
                     className="grid min-h-[48px] place-items-center rounded-2xl border border-night-line px-3 text-center text-sm font-semibold text-ink hover:bg-night-soft"
                   >
                     {t.terms}
                   </Link>
                   <Link
-                    to="/privacy" onClick={close}
+                    to="/privacy" target="_blank" rel="noopener noreferrer"
                     className="grid min-h-[48px] place-items-center rounded-2xl border border-night-line px-3 text-center text-sm font-semibold text-ink hover:bg-night-soft"
                   >
                     {t.privacy}

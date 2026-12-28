@@ -2,7 +2,7 @@ import { Layout } from "@/components/layout/Layout";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
-// CGU SPOVIO SARL – MySmash, version 2.1 (en vigueur au 26 décembre 2026).
+// CGU SPOVIO SARL – MySmash, version 2.0 (en vigueur au 26 décembre 2026).
 // Source : document Google « CONDITIONS GÉNÉRALES D'UTILISATION (CGU) », recopié mot pour mot.
 const TermsPage = () => {
     return (
@@ -21,7 +21,7 @@ const TermsPage = () => {
                         <p className="text-lg text-foreground mb-8">SPOVIO SARL – MySmash</p>
 
                         <div className="prose prose-invert max-w-none space-y-8 text-muted-foreground">
-                            <p>En vigueur à compter du 26 décembre 2026 · Version 2.1 · <Link to="/terms/v1" className="text-primary hover:underline">Version 1.0 (archivée)</Link></p>
+                            <p>En vigueur à compter du 26 décembre 2026 · Version 2.0 · <Link to="/terms/v1" className="text-primary hover:underline">Version 1.0 (archivée)</Link></p>
 
                             <div className="space-y-4">
                                 <p>Les présentes Conditions Générales d'Utilisation (ci-après les « CGU ») régissent l'accès et l'utilisation des services proposés par SPOVIO SARL, notamment à travers son site internet <a href="https://spovio.net" className="text-primary hover:underline">https://spovio.net</a>, sa plateforme MySmash, ses applications et toute interface numérique associée.</p>
@@ -138,7 +138,7 @@ const TermsPage = () => {
                                 <h2 className="text-xl font-bold text-foreground mb-4">ARTICLE 5 – CAPTATION VIDÉO, INFORMATION ET AUTORISATIONS</h2>
                                 <h3 className="text-lg font-semibold text-foreground mt-6 mb-2">5.1. Présence de caméras</h3>
                                 <p className="mt-2">Les installations sportives partenaires de SPOVIO peuvent être équipées de caméras permettant l'enregistrement des matchs et activités sportives.</p>
-                                <p className="mt-2">Les Utilisateurs sont informés que l'utilisation de ces installations peut entraîner la captation de leur image, de leurs mouvements et de leur activité sportive.</p>
+                                <p className="mt-2">Les Utilisateurs sont informés que l'utilisation de ces installations peut entraîner la captation de leur image, de leurs mouvements, de leur activité sportive et du son ambiant du terrain.</p>
                                 <p className="mt-2">Une information visible et appropriée doit être mise à disposition des joueurs et visiteurs concernant la présence des dispositifs de captation.</p>
                                 <p className="mt-2">Les installations sont mises en œuvre dans le respect des formalités, déclarations et autorisations éventuellement requises par la réglementation applicable, notamment auprès de l'Instance Nationale de Protection des Données à Caractère Personnel (INPDP).</p>
                                 <h3 className="text-lg font-semibold text-foreground mt-6 mb-2">5.2. Déclenchement par QR Code</h3>
@@ -176,10 +176,7 @@ const TermsPage = () => {
                                 <p className="mt-2">La diffusion d'un match en direct ou la mise à disposition publique d'une vidéo nécessite le respect des autorisations et des bases juridiques applicables.</p>
                                 <p className="mt-2">Le simple fait de participer à un match enregistré ne vaut pas autorisation générale d'utiliser son image à des fins publicitaires, commerciales ou promotionnelles.</p>
                                 <p className="mt-2">Toute réutilisation à des fins de communication commerciale fait l'objet d'une autorisation ou d'une autre base juridique valable lorsque celle-ci est requise.</p>
-                                <h3 className="text-lg font-semibold text-foreground mt-6 mb-2">5.6. Absence d'enregistrement audio</h3>
-                                <p className="mt-2">Les dispositifs de captation mis en œuvre par SPOVIO ne sont pas destinés à enregistrer les conversations privées des participants.</p>
-                                <p className="mt-2">Les traitements vidéo sont réalisés conformément aux restrictions légales applicables aux installations concernées.</p>
-                                <h3 className="text-lg font-semibold text-foreground mt-6 mb-2">5.7. Demande de restriction ou de suppression</h3>
+                                <h3 className="text-lg font-semibold text-foreground mt-6 mb-2">5.6. Demande de restriction ou de suppression</h3>
                                 <p className="mt-2">Toute personne concernée peut contacter SPOVIO pour demander des informations, une restriction de diffusion ou l'exercice de ses droits concernant une vidéo dans laquelle elle apparaît.</p>
                                 <p className="mt-2">Les demandes sont examinées conformément à la réglementation applicable et aux droits des autres personnes éventuellement présentes dans la vidéo.</p>
                             </div>
@@ -655,7 +652,7 @@ const TermsPage = () => {
                                     <li>Activité : Développement et exploitation de solutions numériques et d'intelligence artificielle dédiées au sport.</li>
                                 </ul>
                                 <p className="mt-2">Date d'entrée en vigueur : 26 décembre 2026</p>
-                                <p className="mt-2">Version : 2.1</p>
+                                <p className="mt-2">Version : 2.0</p>
                                 <p className="mt-2">© 2026 SPOVIO SARL – Tous droits réservés.</p>
                                 <p className="mt-2 notranslate" translate="no">PLAY. RECORD. ANALYZE.</p>
                             </div>
