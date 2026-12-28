@@ -467,7 +467,7 @@ const Auth = () => {
             <span><span className="text-cyan-ink">{(t("home.hero.title", { returnObjects: true }) as string[])[1]}</span></span>
           </h2>
           <div className="relative my-10 [perspective:1400px]">
-            <div style={{ transform: "rotateX(24deg) rotateZ(-3deg)", transformOrigin: "50% 60%" }} className="rounded-2xl overflow-hidden ring-1 ring-night-line bg-night-card shadow-[0_40px_120px_-30px_rgba(0,212,255,.35)]">
+            <div style={{ transform: "rotateX(24deg) rotateZ(-3deg)", transformOrigin: "50% 60%" }} className="rounded-2xl overflow-hidden ring-1 ring-night-line bg-night-card shadow-[0_40px_120px_-30px_rgba(14,165,233,.35)]">
               <CourtShot playing={prefersMotion()} label={t("home.hero.photo")} />
             </div>
           </div>
@@ -589,6 +589,20 @@ const Auth = () => {
                     <span className="h-px flex-1 bg-night-line" />
                   </div>
 
+                  <div className="relative">
+                  <LastUsed method="google" />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={GOOGLE}
+                    onClick={handleGoogleLogin}
+                    disabled={isLoading || !googleTermsAccepted}
+                  >
+                    <GoogleIcon />
+                    Continuer avec Google
+                  </Button>
+                  </div>
+
                   <div className="flex items-start gap-3">
                     <Checkbox
                       id="google-terms-login"
@@ -605,20 +619,6 @@ const Auth = () => {
                         }}
                       />
                     </Label>
-                  </div>
-
-                  <div className="relative">
-                  <LastUsed method="google" />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={GOOGLE}
-                    onClick={handleGoogleLogin}
-                    disabled={isLoading || !googleTermsAccepted}
-                  >
-                    <GoogleIcon />
-                    Continuer avec Google
-                  </Button>
                   </div>
                 </motion.form>
               ) : (

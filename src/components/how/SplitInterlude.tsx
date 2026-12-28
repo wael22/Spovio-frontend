@@ -108,7 +108,7 @@ export function SplitInterlude({ left, right, children, as: Tag = "section" }: {
         <div ref={racket} className="absolute left-1/2 top-[38%] w-[min(clamp(6rem,30vw,9rem),15vh)] md:w-[min(clamp(7.5rem,16vw,13.5rem),21vh)] will-change-transform" style={{ transform: "translate(-50%,-50%) scale(.2)", opacity: 0 }}>
           <PadelRacket className="w-full h-auto drop-shadow-[0_28px_30px_rgba(0,0,0,.45)]" />
         </div>
-        <div ref={flash} aria-hidden="true" className="absolute left-1/2 top-[31%] md:top-[29%] w-40 h-40 rounded-full opacity-0 pointer-events-none bg-[radial-gradient(circle,rgba(220,250,255,.95),rgba(0,212,255,.35)_40%,transparent_70%)]" />
+        <div ref={flash} aria-hidden="true" className="absolute left-1/2 top-[31%] md:top-[29%] w-40 h-40 rounded-full opacity-0 pointer-events-none bg-[radial-gradient(circle,rgba(220,250,255,.95),rgba(14,165,233,.35)_40%,transparent_70%)]" />
         <div ref={ball} className="absolute left-1/2 top-[31%] md:top-[29%] w-10 md:w-12 opacity-0 will-change-transform drop-shadow-[0_14px_14px_rgba(0,0,0,.35)]">
           <PadelBall className="w-full h-auto" />
         </div>

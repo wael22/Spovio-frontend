@@ -16,9 +16,9 @@
   font-display: swap;
 }
 
-/* Pages publiques : Manrope pour le texte (les titres restent en Archivo, classe font-sport) */
+/* Pages publiques : Inter pour le texte, Orbitron pour les titres (font-sport), comme en prod */
 .font-public {
-  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
 }
 
 /* Pages publiques : couleurs claires ou sombres selon le thème (.light / .dark) */
@@ -28,7 +28,7 @@
   --night-line: 214 20% 82%;
   --night-soft: 215 19% 35%;
   --ink: 222 47% 9%;
-  --cyan-ink: 0 121 154;
+  --cyan-ink: 3 105 161;
 }
 .dark {
   --night: 222 47% 6%;
@@ -36,7 +36,7 @@
   --night-line: 222 28% 24%;
   --night-soft: 215 25% 78%;
   --ink: 0 0% 100%;
-  --cyan-ink: 0 212 255;
+  --cyan-ink: 14 165 233;
 }
 
 @tailwind base;
@@ -206,7 +206,7 @@
 @layer components {
   /* Page d'accueil */
   .home-btn {
-    @apply inline-flex items-center justify-center min-h-[56px] px-7 rounded-md font-sport font-semibold text-lg text-center transition-colors;
+    @apply inline-flex items-center justify-center min-h-[56px] px-7 rounded-md font-sans font-semibold text-lg text-center transition-colors;
   }
   .home-link {
     @apply text-ink underline-offset-8 decoration-2 decoration-cyan-spovio hover:underline rounded-sm;
@@ -486,3 +486,6 @@
 .ms-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
 .ms-scrollbar::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
 .ms-scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+/* Orbitron : espacement */
+.font-sport, .home-h2 { letter-spacing: -0.01em !important; }

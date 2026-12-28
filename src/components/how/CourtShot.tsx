@@ -50,12 +50,12 @@ export function CourtShot({ playing, label }: { playing: boolean; label: string 
         ctx.rotate(c.dir);
         const g = ctx.createRadialGradient(0, 0, 10, 0, 0, 520);
         const a = 0.16 + 0.04 * Math.sin(total * 2 + i);
-        g.addColorStop(0, `rgba(0,212,255,${a})`); g.addColorStop(1, "rgba(0,212,255,0)");
+        g.addColorStop(0, `rgba(14,165,233,${a})`); g.addColorStop(1, "rgba(14,165,233,0)");
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 520, -0.42, 0.42); ctx.closePath(); ctx.fill();
         // boîtier
         ctx.fillStyle = "hsl(222 47% 9%)";
-        ctx.strokeStyle = "#00D4FF";
+        ctx.strokeStyle = "#0EA5E9";
         ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.roundRect(-26, -15, 34, 30, 6); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(8, -8); ctx.lineTo(22, -14); ctx.lineTo(22, 14); ctx.lineTo(8, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -80,7 +80,7 @@ export function CourtShot({ playing, label }: { playing: boolean; label: string 
         const team = p < 2;
         ctx.fillStyle = "rgba(0,0,0,.35)";
         ctx.beginPath(); ctx.ellipse(x + 4, y + 6, 17, 12, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = team ? "#00D4FF" : "#FFFFFF";
+        ctx.fillStyle = team ? "#0EA5E9" : "#FFFFFF";
         ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill();
         ctx.strokeStyle = "hsl(222 47% 6%)";
         ctx.lineWidth = 3;
@@ -100,7 +100,7 @@ export function CourtShot({ playing, label }: { playing: boolean; label: string 
         if (k.hit !== undefined && age < 0.35) {
           const f = 1 - age / 0.35;
           const g = ctx.createRadialGradient(k.x, k.y - k.z, 0, k.x, k.y - k.z, 60);
-          g.addColorStop(0, `rgba(190,245,255,${0.7 * f})`); g.addColorStop(1, "rgba(0,212,255,0)");
+          g.addColorStop(0, `rgba(190,245,255,${0.7 * f})`); g.addColorStop(1, "rgba(14,165,233,0)");
           ctx.fillStyle = g;
           ctx.fillRect(k.x - 60, k.y - k.z - 60, 120, 120);
         }

@@ -68,9 +68,9 @@ export function PhotoShot({ src, alt, width, height, shot, lights, playing, eage
         const R = k.r * 5.5;
         const g = ctx.createRadialGradient(k.x, k.y, 0, k.x, k.y, R);
         const a = Math.max(0, 1 - age / 0.22);
-        g.addColorStop(0, `rgba(190,245,255,${0.75 * a})`); g.addColorStop(0.4, `rgba(0,212,255,${0.28 * a})`); g.addColorStop(1, "rgba(0,212,255,0)");
+        g.addColorStop(0, `rgba(190,245,255,${0.75 * a})`); g.addColorStop(0.4, `rgba(14,165,233,${0.28 * a})`); g.addColorStop(1, "rgba(14,165,233,0)");
         ctx.fillStyle = g; ctx.fillRect(k.x - R, k.y - R, R * 2, R * 2);
-        ctx.strokeStyle = `rgba(0,212,255,${0.8 * fade * fade})`;
+        ctx.strokeStyle = `rgba(14,165,233,${0.8 * fade * fade})`;
         ctx.lineWidth = 3 * fade;
         ctx.beginPath(); ctx.arc(k.x, k.y, k.r * (1.4 + age * 9), 0, 7); ctx.stroke();
       }
