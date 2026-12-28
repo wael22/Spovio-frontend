@@ -10,7 +10,8 @@ import {
   MapPin,
   Lock,
   Video,
-  Sparkles
+  Sparkles,
+  Users
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,6 +49,7 @@ interface VideoCardModernProps {
   onDownload?: (video?: any) => void;
   aiStatus?: string;
   onTriggerAI?: (id: string) => void;
+  onSetupPlayers?: () => void;
 }
 
 export function VideoCardModern({
@@ -71,6 +73,7 @@ export function VideoCardModern({
   onDownload,
   aiStatus,
   onTriggerAI,
+  onSetupPlayers,
 }: VideoCardModernProps) {
   const { t, i18n } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
@@ -235,6 +238,12 @@ export function VideoCardModern({
               <Share2 className="h-4 w-4 mr-2" />
               {t('components.videoCard.menu.share')}
             </DropdownMenuItem>
+            {onSetupPlayers && (
+              <DropdownMenuItem onClick={onSetupPlayers} disabled={isExpired}>
+                <Users className="h-4 w-4 mr-2" />
+                {t('components.videoCard.menu.players', 'Joueurs du match')}
+              </DropdownMenuItem>
+            )}
             {onDownload && (companionVideos.length > 1 ? (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger disabled={isExpired}><Download className="h-4 w-4 mr-2" />Télécharger</DropdownMenuSubTrigger>

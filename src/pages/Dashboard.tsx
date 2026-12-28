@@ -15,6 +15,7 @@ import { StartRecordingModal } from "@/components/dashboard/StartRecordingModal"
 import DirectRecordingModal from "@/components/dashboard/DirectRecordingModal";
 import QRScannerModal from "@/components/dashboard/QRScannerModal";
 import { ShareVideoModal } from "@/components/dashboard/ShareVideoModal";
+import { MatchPlayersModal } from "@/components/dashboard/MatchPlayersModal";
 import { VideoClipEditor } from "@/components/dashboard/VideoClipEditor";
 import { VideoPlayerModal } from "@/components/dashboard/VideoPlayerModal";
 import { EditVideoTitleModal } from "@/components/dashboard/EditVideoTitleModal";
@@ -68,6 +69,7 @@ const Dashboard = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isRecordingModalOpen, setIsRecordingModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [playersVideo, setPlayersVideo] = useState<any | null>(null);
   const [isQRScannerOpen, setIsQRScannerOpen] = useState(false);
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -618,6 +620,7 @@ const Dashboard = () => {
                     onCreateClip={(targetVid) => handleCreateClip(targetVid || video)}
                     aiStatus={video.ai_status}
                     onTriggerAI={handleTriggerAIVideo}
+                    onSetupPlayers={() => setPlayersVideo(video)}
                   />
                 </motion.div>
               );
@@ -701,6 +704,13 @@ const Dashboard = () => {
         title={`Mon match en direct${activeRecording?.court?.name ? ` · ${activeRecording.court.name}` : ""}`}
         open={!!liveShare && !!activeRecording}
         onOpenChange={(o) => { if (!o) setLiveShare(null); }}
+      />
+
+      <MatchPlayersModal
+        open={!!playersVideo}
+        onClose={() => setPlayersVideo(null)}
+        videoId={playersVideo?.id ?? null}
+        title={playersVideo ? getCleanVideoTitle(playersVideo, 1) : undefined}
       />
 
       <ShareVideoModal
