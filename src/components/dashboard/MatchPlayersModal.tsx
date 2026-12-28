@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Loader2, UserCheck, UserX, Users } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
  * - chacun peut se placer lui-même (« C'est moi ») sur une place libre ;
  * - le propriétaire de la vidéo nomme les joueurs sans compte et peut libérer une place.
  * Équipe A = J1 + J2, équipe B = J3 + J4 (convention de l'IA).
+ * Après l'enregistrement, ouvre directement la page d'analyse du match (comme la démo).
  */
 type Props = {
   open: boolean;
@@ -55,6 +57,7 @@ function CourtMap({ players, mySlot }: { players: MatchPlayer[]; mySlot: number 
 
 export function MatchPlayersModal({ open, onClose, videoId, title, onSaved }: Props) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [data, setData] = useState<MatchPlayersResponse | null>(null);
   const [names, setNames] = useState<Record<number, string>>({});
   const [mySlot, setMySlot] = useState<number | null>(null);
@@ -96,9 +99,11 @@ export function MatchPlayersModal({ open, onClose, videoId, title, onSaved }: Pr
         }));
       }
       const res = await matchPlayersService.save(videoId, body);
-      toast.success(t("components.matchPlayers.saved", "Joueurs du match enregistrés."));
+      toast.success(t("components.matchPlayers.savedOpening", "Joueurs du match enregistrés. Ouverture de l'analyse…"));
       onSaved?.(res.data);
       onClose();
+      // comme la démo : on enchaîne directement sur l'analyse du match
+      navigate(`/analytics/${videoId}`);
     } catch (err: any) {
       const code = err?.response?.data?.error;
       toast.error(
@@ -194,7 +199,7 @@ export function MatchPlayersModal({ open, onClose, videoId, title, onSaved }: Pr
               </Button>
               <Button onClick={save} disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                {t("components.matchPlayers.save", "Enregistrer")}
+                {t("components.matchPlayers.saveAndOpen", "Enregistrer et voir l'analyse")}
               </Button>
             </div>
           </>
