@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { CoachMark } from './CoachMark';
 import { useTutorialContext } from '@/contexts/TutorialContext';
+import { useAuth } from '@/hooks/useAuth';
+import { isProfileIncomplete } from '@/components/CompleteProfileGate';
 
 // Mapping des targetTab vers les routes React Router
 const TAB_ROUTES: Record<string, string> = {
@@ -17,6 +19,7 @@ const TAB_ROUTES: Record<string, string> = {
 export const TutorialOverlay = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const { user } = useAuth();
 
     // Utiliser le context partagé au lieu d'une instance locale
     const {
@@ -45,7 +48,7 @@ export const TutorialOverlay = () => {
     }, [isActive, currentStepData, navigate, location.pathname]);
 
     // Ne rien afficher si le tutoriel n'est pas actif
-    if (!isActive || !currentStepData) {
+    if (!isActive || !currentStepData || isProfileIncomplete(user)) {
         return null;
     }
 

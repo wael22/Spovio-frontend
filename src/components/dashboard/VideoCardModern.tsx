@@ -52,6 +52,8 @@ interface VideoCardModernProps {
   onTriggerAI?: (id: string) => void;
   onSetupPlayers?: () => void;
   onOpenAnalytics?: () => void;
+  aiReady?: boolean;
+  aiConfigured?: boolean;
 }
 
 export function VideoCardModern({
@@ -77,6 +79,8 @@ export function VideoCardModern({
   onTriggerAI,
   onSetupPlayers,
   onOpenAnalytics,
+  aiReady = false,
+  aiConfigured = false,
 }: VideoCardModernProps) {
   const { t, i18n } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
@@ -179,6 +183,14 @@ export function VideoCardModern({
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-600/80 backdrop-blur-sm text-[11px] font-medium text-white shadow-sm">
               <Sparkles className="h-3 w-3" />
               {t('components.videoCard.badges.aiReady', 'Index Échanges')}
+            </div>
+          )}
+
+          {/* Statistiques IA prêtes (moteur dataviewV2) */}
+          {aiReady && !isExpired && (
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 border border-emerald-400/30 text-[11px] font-semibold text-white shadow-md">
+              <Sparkles className="h-3 w-3 animate-pulse" />
+              {t('components.videoCard.badges.aiAnalytics', 'IA Prête')}
             </div>
           )}
 
@@ -295,6 +307,29 @@ export function VideoCardModern({
             </div>
           )}
         </div>
+
+        {/* Bouton comme la démo : se placer d'abord, puis voir l'analyse */}
+        {aiReady && !isExpired && (aiConfigured ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => { e.stopPropagation(); onOpenAnalytics?.(); }}
+            className="w-full mt-3 gap-2 bg-gradient-to-r from-cyan-500/15 via-blue-500/15 to-indigo-500/15 hover:from-cyan-500/25 hover:via-blue-500/25 hover:to-indigo-500/25 border-cyan-500/40 text-cyan-600 dark:text-cyan-400 font-semibold text-xs rounded-xl"
+          >
+            <BarChart3 className="h-3.5 w-3.5 text-cyan-500" />
+            {t('components.videoCard.viewAnalytics', 'Voir l\'analyse IA du match')}
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => { e.stopPropagation(); onSetupPlayers?.(); }}
+            className="w-full mt-3 gap-2 bg-gradient-to-r from-emerald-500/15 via-teal-500/15 to-cyan-500/15 hover:from-emerald-500/25 hover:via-teal-500/25 hover:to-cyan-500/25 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 font-semibold text-xs rounded-xl"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-emerald-500 animate-pulse" />
+            {t('components.videoCard.setupPlayers', 'Configuration Joueurs & Profil')}
+          </Button>
+        ))}
       </div>
     </motion.div>
   );

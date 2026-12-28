@@ -46,6 +46,7 @@ const Profile = lazy(() => import("./pages/Profile"));
 const Support = lazy(() => import("./pages/Support"));
 const Settings = lazy(() => import("./pages/Settings"));
 const AIMatchAnalytics = lazy(() => import("./pages/AIMatchAnalytics"));
+const PlayerStats = lazy(() => import("./pages/PlayerStats"));
 
 // Admin & Club pages — lazy loaded
 const Admin = lazy(() => import("./pages/Admin"));
@@ -156,6 +157,14 @@ const App = () => (
                         element={
                           <ProtectedRoute requiredRole="player">
                             <Dashboard />
+                          </ProtectedRoute>
+                        }
+                      />
+                      <Route
+                        path="/stats"
+                        element={
+                          <ProtectedRoute requiredRole="player">
+                            <PlayerStats />
                           </ProtectedRoute>
                         }
                       />

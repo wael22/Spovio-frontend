@@ -2,19 +2,21 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Loader2, UserCheck, UserX, Users } from "lucide-react";
+import { motion } from "framer-motion";
+import { Bot, Check, Loader2, Lock, Pencil, PlusCircle, Shield, Sparkles, UserCheck, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/hooks/useAuth";
 import { matchPlayersService, MatchPlayer, MatchPlayersResponse } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /**
- * Joueurs du match : qui est J1, J2, J3, J4 dans l'analyse IA.
- * - chacun peut se placer lui-même (« C'est moi ») sur une place libre ;
- * - le propriétaire de la vidéo nomme les joueurs sans compte et peut libérer une place.
+ * Configuration du Match (présentation de la démo, données réelles).
+ * Le joueur choisit sa place J1 à J4 de l'analyse IA, puis on ouvre directement l'analyse du match.
  * Équipe A = J1 + J2, équipe B = J3 + J4 (convention de l'IA).
- * Après l'enregistrement, ouvre directement la page d'analyse du match (comme la démo).
+ * Le propriétaire de la vidéo peut aussi nommer les joueurs sans compte (crayon).
+ * Pas encore de photos des joueurs : l'IA ne fournit pas de vignettes, on affiche J1 à J4 aux couleurs des équipes.
  */
 type Props = {
   open: boolean;
@@ -24,56 +26,48 @@ type Props = {
   onSaved?: (data: MatchPlayersResponse) => void;
 };
 
-const TEAM_STYLE: Record<string, string> = {
-  A: "border-sky-500/40 bg-sky-500/5",
-  B: "border-emerald-500/40 bg-emerald-500/5",
+const TEAM_AVATAR: Record<string, string> = {
+  A: "from-sky-400 to-sky-600",
+  B: "from-emerald-400 to-emerald-600",
 };
-const TEAM_DOT: Record<string, string> = { A: "bg-sky-500", B: "bg-emerald-500" };
 
-/** Petit terrain vu de dessus : J1/J2 d'un côté, J3/J4 de l'autre. */
-function CourtMap({ players, mySlot }: { players: MatchPlayer[]; mySlot: number | null }) {
-  const pos: Record<number, [number, number]> = { 1: [30, 82], 2: [70, 82], 3: [30, 18], 4: [70, 18] };
+function PlayerAvatar({ player, state }: { player: MatchPlayer; state: "self" | "locked" | "free" }) {
   return (
-    <svg viewBox="0 0 100 100" className="h-40 w-auto mx-auto" aria-hidden="true">
-      <rect x="10" y="4" width="80" height="92" rx="3" className="fill-sky-900/30 stroke-sky-500/50" strokeWidth="1" />
-      <line x1="10" y1="50" x2="90" y2="50" className="stroke-foreground/60" strokeWidth="1.2" />
-      <line x1="10" y1="28" x2="90" y2="28" className="stroke-sky-500/40" strokeWidth=".6" />
-      <line x1="10" y1="72" x2="90" y2="72" className="stroke-sky-500/40" strokeWidth=".6" />
-      <line x1="50" y1="28" x2="50" y2="72" className="stroke-sky-500/40" strokeWidth=".6" />
-      {players.map((p) => {
-        const [x, y] = pos[p.slot];
-        const me = p.slot === mySlot;
-        return (
-          <g key={p.slot}>
-            <circle cx={x} cy={y} r={me ? 8 : 7} className={p.team === "A" ? "fill-sky-500" : "fill-emerald-500"} opacity={me ? 1 : 0.85} />
-            {me && <circle cx={x} cy={y} r={10.5} fill="none" className="stroke-foreground" strokeWidth="1" />}
-            <text x={x} y={y + 2.6} textAnchor="middle" fontSize="7" fontWeight="700" fill="#fff">{p.label}</text>
-          </g>
-        );
-      })}
-    </svg>
+    <div
+      className={cn(
+        "relative w-11 h-11 rounded-full flex items-center justify-center border-2 shrink-0 bg-gradient-to-br text-white font-black text-sm shadow-sm transition-all",
+        TEAM_AVATAR[player.team],
+        state === "self" && "border-[#0EA5E9] ring-2 ring-[#0EA5E9]/40 scale-105",
+        state === "locked" && "border-amber-500/40 grayscale-[40%] opacity-80",
+        state === "free" && "border-background group-hover:border-[#0EA5E9]/50"
+      )}
+    >
+      {player.label}
+    </div>
   );
 }
 
 export function MatchPlayersModal({ open, onClose, videoId, title, onSaved }: Props) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [data, setData] = useState<MatchPlayersResponse | null>(null);
   const [names, setNames] = useState<Record<number, string>>({});
+  const [editing, setEditing] = useState<number | null>(null);
   const [mySlot, setMySlot] = useState<number | null>(null);
-  const [release, setRelease] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open || videoId == null) return;
     setLoading(true);
-    setRelease([]);
+    setEditing(null);
     matchPlayersService
       .get(videoId)
       .then((res) => {
         setData(res.data);
-        setMySlot(res.data.my_slot);
+        const free = res.data.players.find((p) => !p.has_account || p.is_me);
+        setMySlot(res.data.my_slot ?? free?.slot ?? null);
         setNames(Object.fromEntries(res.data.players.map((p) => [p.slot, p.has_account || p.is_default_name ? "" : p.name])));
       })
       .catch(() => {
@@ -83,26 +77,37 @@ export function MatchPlayersModal({ open, onClose, videoId, title, onSaved }: Pr
       .finally(() => setLoading(false));
   }, [open, videoId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const takenByOther = (p: MatchPlayer) => p.has_account && !p.is_me && !release.includes(p.slot);
+  const players = data?.players ?? [];
+  const lockedBy = (p: MatchPlayer) => p.has_account && !p.is_me;
+  const userName = user?.name || t("components.matchPlayers.you", "vous");
+
+  const choose = (p: MatchPlayer) => {
+    if (lockedBy(p)) {
+      toast.warning(t("components.matchPlayers.alreadyTaken", "Cette place est déjà prise par {{name}}.", { name: p.name }));
+      return;
+    }
+    setMySlot(p.slot);
+  };
 
   const save = async () => {
     if (!data || videoId == null) return;
+    if (mySlot == null) {
+      toast.warning(t("components.matchPlayers.pickOne", "Choisissez votre place sur le terrain."));
+      return;
+    }
     setSaving(true);
     try {
       const body: Record<string, unknown> = {};
       if (mySlot !== data.my_slot) body.my_slot = mySlot;
       if (data.can_edit_names) {
-        body.players = data.players.map((p) => ({
-          slot: p.slot,
-          name: names[p.slot] ?? "",
-          ...(release.includes(p.slot) ? { release: true } : {}),
-        }));
+        body.players = data.players
+          .filter((p) => !p.has_account && p.slot !== mySlot)
+          .map((p) => ({ slot: p.slot, name: names[p.slot] ?? "" }));
       }
       const res = await matchPlayersService.save(videoId, body);
       toast.success(t("components.matchPlayers.savedOpening", "Joueurs du match enregistrés. Ouverture de l'analyse…"));
       onSaved?.(res.data);
       onClose();
-      // comme la démo : on enchaîne directement sur l'analyse du match
       navigate(`/analytics/${videoId}`);
     } catch (err: any) {
       const code = err?.response?.data?.error;
@@ -116,97 +121,212 @@ export function MatchPlayersModal({ open, onClose, videoId, title, onSaved }: Pr
     }
   };
 
-  const players = data?.players ?? [];
-
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="w-[95vw] sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl">
-        <DialogTitle className="flex items-center gap-2 text-lg">
-          <Users className="h-5 w-5 text-primary" />
-          {t("components.matchPlayers.title", "Joueurs du match")}
-        </DialogTitle>
-        <DialogDescription>
-          {title ? <span className="font-medium text-foreground">{title} · </span> : null}
-          {t(
-            "components.matchPlayers.intro",
-            "Indiquez qui est qui : l'analyse IA attribue ses statistiques à J1, J2 (équipe A) et J3, J4 (équipe B), selon leur position au début de la vidéo."
-          )}
+    <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
+      <DialogContent className="w-[95vw] sm:max-w-xl max-h-[92vh] sm:max-h-[85vh] flex flex-col p-0 gap-0 overflow-hidden bg-card border-border text-foreground rounded-2xl sm:rounded-3xl shadow-2xl">
+        <DialogTitle className="sr-only">{t("components.matchPlayers.setupTitle", "Configuration du Match")}</DialogTitle>
+        <DialogDescription className="sr-only">
+          {t("components.matchPlayers.identify", "Identifiez-vous sur le terrain")}
         </DialogDescription>
 
-        {loading || !data ? (
-          <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
-        ) : (
-          <>
-            <CourtMap players={players} mySlot={mySlot} />
+        {/* En-tête */}
+        <div className="flex-none px-4 py-3 sm:px-5 sm:py-3.5 border-b border-border bg-gradient-to-r from-sky-100 via-sky-50 to-cyan-100 dark:from-sky-950/70 dark:via-neutral-950 dark:to-cyan-950/60 pr-12">
+          <div className="flex items-center gap-2 mb-0.5">
+            <h2 className="text-base sm:text-lg font-black tracking-tight text-foreground">
+              {t("components.matchPlayers.setupTitle", "Configuration du Match")}
+            </h2>
+            <span className="text-[10px] sm:text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-200/70 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700">
+              {t("components.matchPlayers.padel", "Padel")}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground font-medium truncate">
+            {title ? `${title} · ` : ""}
+            {t("components.matchPlayers.identify", "Identifiez-vous sur le terrain")}
+          </p>
+        </div>
 
-            <div className="space-y-2.5">
+        {/* Corps */}
+        <div className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 min-w-0">
+              <Bot className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
+              <span className="truncate">{t("components.matchPlayers.whoAreYou", "Qui êtes-vous sur le terrain ?")}</span>
+            </span>
+            <Badge variant="outline" className="border-blue-500/40 text-blue-600 dark:text-blue-400 text-[10px] font-mono font-bold px-2 py-0.5 shrink-0 whitespace-nowrap flex items-center gap-1">
+              {loading ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>{t("components.matchPlayers.loading", "Chargement…")}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3 w-3 animate-pulse text-cyan-400" />
+                  <span>{t("components.matchPlayers.detected", "{{count}} détectés", { count: players.length || 4 })}</span>
+                </>
+              )}
+            </Badge>
+          </div>
+
+          {loading || !data ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
               {players.map((p) => {
-                const mine = mySlot === p.slot;
-                const other = takenByOther(p);
+                const locked = lockedBy(p);
+                const isSelf = mySlot === p.slot && !locked;
+                const shownName =
+                  names[p.slot]?.trim() ||
+                  (p.is_default_name || p.is_me ? `${t("components.matchPlayers.player", "Joueur")} ${p.slot}` : p.name);
+                const canRename = data.can_edit_names && !p.has_account && !isSelf;
                 return (
-                  <div key={p.slot} className={cn("rounded-xl border p-3", TEAM_STYLE[p.team], mine && "ring-2 ring-primary")}>
-                    <div className="flex items-center gap-3">
-                      <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold text-white", TEAM_DOT[p.team])}>
-                        {p.label}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        {mine ? (
-                          <div className="font-semibold">{t("components.matchPlayers.you", "Vous")}</div>
-                        ) : other ? (
-                          <div className="font-semibold truncate">{p.name}</div>
-                        ) : data.can_edit_names ? (
-                          <Input
-                            value={names[p.slot] ?? ""}
-                            maxLength={60}
-                            placeholder={t("components.matchPlayers.namePlaceholder", "Nom", {})}
-                            onChange={(e) => setNames((s) => ({ ...s, [p.slot]: e.target.value }))}
-                            className="h-9"
-                          />
+                  <motion.div
+                    key={p.slot}
+                    whileHover={{ scale: locked ? 1 : 1.005 }}
+                    whileTap={{ scale: locked ? 1 : 0.995 }}
+                    onClick={() => editing !== p.slot && choose(p)}
+                    className={cn(
+                      "flex items-center justify-between gap-2 transition-all duration-200 group py-2 px-2.5 sm:px-3 rounded-xl border",
+                      locked
+                        ? "opacity-60 cursor-not-allowed select-none border-border/40 bg-muted/20"
+                        : isSelf
+                        ? "cursor-pointer bg-[#0EA5E9]/10 border-[#0EA5E9] ring-2 ring-[#0EA5E9]/30"
+                        : "cursor-pointer bg-card hover:bg-muted/40 border-border hover:border-[#0EA5E9]/40"
+                    )}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="shrink-0">
+                        {isSelf ? (
+                          <div className="w-7 h-7 rounded-full bg-[#0EA5E9] text-white flex items-center justify-center">
+                            <Check className="h-3.5 w-3.5 stroke-[3]" />
+                          </div>
+                        ) : locked ? (
+                          <div className="w-7 h-7 rounded-full bg-amber-500/20 text-amber-500 flex items-center justify-center border border-amber-500/40">
+                            <Lock className="h-3 w-3" />
+                          </div>
                         ) : (
-                          <div className="font-semibold truncate">{p.name}</div>
+                          <div className="w-7 h-7 rounded-full border border-muted-foreground/40 text-muted-foreground group-hover:border-[#0EA5E9] flex items-center justify-center transition-colors">
+                            <PlusCircle className="h-3.5 w-3.5" />
+                          </div>
                         )}
-                        <div className="text-xs text-muted-foreground">
-                          {t("components.matchPlayers.team", "Équipe {{team}}", { team: p.team })}
-                          {other && ` · ${t("components.matchPlayers.hasAccount", "compte Spovio")}`}
-                        </div>
                       </div>
+                      <PlayerAvatar player={p} state={isSelf ? "self" : locked ? "locked" : "free"} />
+                      <span
+                        className={cn(
+                          "text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md border shrink-0",
+                          p.team === "A"
+                            ? "text-sky-600 dark:text-sky-300 border-sky-500/30 bg-sky-500/10"
+                            : "text-emerald-600 dark:text-emerald-300 border-emerald-500/30 bg-emerald-500/10"
+                        )}
+                      >
+                        {t("components.matchPlayers.team", "Équipe")} {p.team}
+                      </span>
+                    </div>
 
-                      {mine ? (
-                        <Button variant="ghost" size="sm" onClick={() => setMySlot(null)}>
-                          {t("components.matchPlayers.notMe", "Ce n'est pas moi")}
-                        </Button>
-                      ) : other ? (
-                        data.can_edit_names && (
-                          <Button variant="ghost" size="sm" onClick={() => setRelease((r) => [...r, p.slot])} title={t("components.matchPlayers.releaseHint", "Retirer ce compte de la place")}>
-                            <UserX className="h-4 w-4" />
-                          </Button>
-                        )
+                    <div className="flex items-center justify-end gap-1.5 min-w-0 ml-1">
+                      {isSelf ? (
+                        <span className="text-xs sm:text-sm font-extrabold text-[#0EA5E9] flex items-center gap-1 min-w-0">
+                          <UserCheck className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate max-w-[130px] sm:max-w-[220px] uppercase">
+                            {t("components.matchPlayers.itsMe", "C'est moi")} ({userName})
+                          </span>
+                        </span>
+                      ) : locked ? (
+                        <span className="text-xs font-bold text-amber-500 truncate max-w-[150px] sm:max-w-[220px]">
+                          {t("components.matchPlayers.takenBy", "Pris par {{name}}", { name: p.name })}
+                        </span>
+                      ) : editing === p.slot ? (
+                        <span className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            autoFocus
+                            maxLength={60}
+                            value={names[p.slot] ?? ""}
+                            placeholder={`${t("components.matchPlayers.player", "Joueur")} ${p.slot}`}
+                            onChange={(e) => setNames((n) => ({ ...n, [p.slot]: e.target.value }))}
+                            onKeyDown={(e) => e.key === "Enter" && setEditing(null)}
+                            className="h-8 w-36 sm:w-44 rounded-lg border border-border bg-background px-2 text-xs"
+                          />
+                          <button type="button" onClick={() => setEditing(null)} className="p-1 rounded-md hover:bg-muted" aria-label="OK">
+                            <Check className="h-3.5 w-3.5" />
+                          </button>
+                        </span>
                       ) : (
-                        <Button variant="outline" size="sm" onClick={() => setMySlot(p.slot)}>
-                          <UserCheck className="h-4 w-4 mr-1" />
-                          {t("components.matchPlayers.thatsMe", "C'est moi")}
-                        </Button>
+                        <>
+                          <span className="text-xs font-bold text-foreground group-hover:text-[#0EA5E9] transition-colors truncate max-w-[130px] sm:max-w-[220px]">
+                            {shownName}
+                          </span>
+                          {canRename && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditing(p.slot);
+                              }}
+                              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+                              aria-label={t("components.matchPlayers.rename", "Nommer ce joueur")}
+                              title={t("components.matchPlayers.rename", "Nommer ce joueur")}
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </button>
+                          )}
+                          {canRename && names[p.slot] && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setNames((n) => ({ ...n, [p.slot]: "" }));
+                              }}
+                              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+                              aria-label={t("components.matchPlayers.clearName", "Effacer le nom")}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
+              <p className="text-[11px] text-muted-foreground px-1 pt-1">
+                {t(
+                  "components.matchPlayers.teamsHint",
+                  "J1 et J2 forment l'équipe A, J3 et J4 l'équipe B, d'après leur position au début de la vidéo."
+                )}
+              </p>
             </div>
+          )}
+        </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="ghost" onClick={onClose} disabled={saving}>
-                {t("common.cancel", "Annuler")}
-              </Button>
-              <Button onClick={save} disabled={saving}>
-                {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                {t("components.matchPlayers.saveAndOpen", "Enregistrer et voir l'analyse")}
-              </Button>
-            </div>
-          </>
-        )}
+        {/* Pied */}
+        <div className="flex-none p-3 sm:p-4 px-4 sm:px-6 border-t border-border bg-muted/40 dark:bg-neutral-950 flex items-center justify-between gap-2">
+          <div className="hidden sm:flex items-center gap-2 text-xs text-muted-foreground">
+            <Shield className="h-3.5 w-3.5 text-[#0EA5E9] shrink-0" />
+            <span>{t("components.matchPlayers.footer", "Vos statistiques IA s'affichent après l'enregistrement")}</span>
+          </div>
+          <div className="flex items-center justify-end gap-2 sm:gap-3 w-full sm:w-auto">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              disabled={saving}
+              className="text-xs text-muted-foreground hover:text-foreground rounded-full px-4"
+            >
+              {t("components.matchPlayers.cancel", "Annuler")}
+            </Button>
+            <Button
+              size="sm"
+              onClick={save}
+              disabled={saving || loading || !data}
+              className="bg-[#0EA5E9] hover:bg-[#0284C7] text-white font-bold gap-1.5 shadow-md shadow-sky-500/25 text-xs px-5 rounded-full"
+            >
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+              {t("components.matchPlayers.confirm", "Confirmer")}
+            </Button>
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   );
 }
-
-export default MatchPlayersModal;

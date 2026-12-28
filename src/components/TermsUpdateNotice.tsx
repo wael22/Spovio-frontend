@@ -5,13 +5,16 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { isProfileIncomplete } from "@/components/CompleteProfileGate";
+import { termsNoticeService } from "@/lib/api";
 import { PadelBall, PadelRacket } from "@/components/how/PadelGear";
 
 /**
  * Nouvelles CGU et politique de confidentialité (version 2 du 26/12/2026) : fenêtre BLOQUANTE.
  * L'utilisateur doit cliquer « J'accepte » pour continuer ; la croix le déconnecte.
- * Mémorisé par compte et par navigateur (localStorage). Les liens s'ouvrent dans un nouvel onglet.
- * Pour une prochaine version : changer NOTICE_VERSION et EFFECTIVE_DATE.
+ * Affichée UNE SEULE FOIS par compte : l'acceptation est enregistrée sur le serveur (tous les appareils).
+ * Jamais pour le super admin. Le serveur décide (/api/auth/terms-notice) ; le localStorage sert seulement
+ * de secours si le serveur ne répond pas. Les liens s'ouvrent dans un nouvel onglet.
+ * Pour une prochaine version : changer CURRENT_TERMS côté backend (terms_notice.py) et NOTICE_VERSION ici.
  */
 const NOTICE_VERSION = "cgu-2026-12-26";
 const EFFECTIVE_DATE = "2026-12-26";
@@ -138,24 +141,41 @@ export default function TermsUpdateNotice({ preview = false }: { preview?: boole
   const { i18n } = useTranslation();
   const t = (i18n.language || "fr").startsWith("en") ? TEXT.en : TEXT.fr;
   const [open, setOpen] = useState(false);
+  const [required, setRequired] = useState<boolean | null>(null);
+  const [checkedFor, setCheckedFor] = useState<unknown>(null);
+  const isSuperAdmin = (user as any)?.role === "super_admin";
+
+  // Une seule question au serveur par compte connecté (pas à chaque page)
+  useEffect(() => {
+    if (preview || loading || !user || isSuperAdmin || isProfileIncomplete(user)) return;
+    if (checkedFor === user.id) return;
+    setCheckedFor(user.id);
+    termsNoticeService.get()
+      .then(({ data }) => {
+        setRequired(!!data.required);
+        if (!data.required) markSeen(user.id);
+      })
+      .catch(() => {
+        // serveur injoignable ou ancienne version : ancien comportement (date d'inscription + navigateur)
+        const created = (user as any).created_at as string | undefined;
+        setRequired(!(created && created.slice(0, 10) >= EFFECTIVE_DATE) && !alreadySeen(user.id));
+      });
+  }, [preview, user, loading, isSuperAdmin, checkedFor]);
 
   useEffect(() => {
     if (preview) { setOpen(true); return; }
-    if (loading || !user) return;
-    if (isProfileIncomplete(user)) return;                      // l'écran de profil fait déjà accepter les CGU
-    if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return;
-    const created = (user as any).created_at as string | undefined;
-    if (created && created.slice(0, 10) >= EFFECTIVE_DATE) {    // inscrit après la mise à jour : déjà accepté
-      markSeen(user.id);
-      return;
-    }
-    if (!alreadySeen(user.id)) setOpen(true);
-  }, [preview, user, loading, pathname]);
+    if (!user || isSuperAdmin || isProfileIncomplete(user)) { setOpen(false); return; }
+    if (HIDDEN_ON.some((p) => pathname.startsWith(p))) { setOpen(false); return; }
+    setOpen(required === true);
+  }, [preview, user, isSuperAdmin, required, pathname]);
 
-  // « J'accepte » : seule façon de fermer la fenêtre et de continuer
+  // « J'accepte » : seule façon de fermer la fenêtre ; enregistré sur le serveur, plus jamais affichée
   const accept = () => {
-    if (!preview) markSeen(user?.id);
     setOpen(false);
+    setRequired(false);
+    if (preview) return;
+    markSeen(user?.id);
+    termsNoticeService.accept().catch(() => { /* réessayé à la prochaine connexion si le serveur n'a pas répondu */ });
   };
 
   // La croix : refus = déconnexion (rien n'est mémorisé, la fenêtre reviendra à la prochaine connexion)

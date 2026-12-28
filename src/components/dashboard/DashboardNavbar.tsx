@@ -13,7 +13,8 @@ import {
   Scissors,
   Building2,
   MessageSquare,
-  Coins
+  Coins,
+  TrendingUp
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -33,6 +34,7 @@ export function DashboardNavbar({ credits }: DashboardNavbarProps) {
   const navLinks = [
     { href: "/dashboard", label: t('nav.myVideos'), icon: Video },
     { href: "/my-clips", label: t('nav.myClips'), icon: Scissors },
+    { href: "/stats", label: t('nav.stats', 'Statistiques'), icon: TrendingUp },
     { href: "/clubs", label: t('nav.clubs'), icon: Building2 },
     { href: "/support", label: t('nav.support'), icon: MessageSquare },
     { href: "/credits", label: t('nav.credits'), icon: Coins },
@@ -65,7 +67,7 @@ export function DashboardNavbar({ credits }: DashboardNavbarProps) {
                 <Link
                   key={link.href}
                   to={link.href}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm transition-all ${isActive
+                  className={`flex items-center gap-2 px-3 xl:px-4 py-2 rounded-full text-sm whitespace-nowrap transition-all ${isActive
                     ? "bg-primary text-primary-foreground font-medium"
                     : "text-muted-foreground hover:text-foreground hover:bg-card/50"
                     }`}
