@@ -173,6 +173,12 @@ api.interceptors.response.use(
 );
 
 // Authentication Service
+// Alerte « nos CGU ont changé » + consentements (enregistrés côté serveur, une seule fois par compte)
+export const termsNoticeService = {
+    get: () => api.get<{ required: boolean; version: string; cgu_accepted: boolean; marketing_consent: boolean }>('/auth/terms-notice'),
+    accept: () => api.post<{ required: boolean }>('/auth/terms-notice/accept'),
+};
+
 export const authService = {
     register: (userData: any) => api.post('/auth/register', userData),
     login: (credentials: any) => api.post('/auth/login', credentials),
@@ -749,6 +755,17 @@ export const matchPlayersService = {
         api.put<MatchPlayersResponse>(`/videos/${videoId}/players`, data),
 };
 
+// Page Statistiques : mes chiffres sur un match analysé (place J1 à J4 choisie par le joueur)
+export type PlayerMatchSummary = {
+    id: number; title: string | null; court_name: string | null; venue: string | null; date: string | null;
+    duration: number | null; slot: number; team: 'A' | 'B'; thumbnail_url: string | null; bunny_video_id: string | null;
+    metrics: {
+        overall_score: number | null; max_speed_kmh: number | null; distance_km: number | null; net_presence_pct: number | null;
+        shots: number | null; coverage_pct: number | null; shot_speed_max_kmh: number | null; serve_total: number | null;
+        first_serve_pct: number | null; points_won_pct: number | null;
+    };
+};
+
 // AI Match Analytics : statistiques calculées par le moteur spovio-dataviewV2 (backend /api/ai-analytics)
 type AIAnalyticsResponse = import('@/types/aiAnalytics').AnalyticsResponse;
 export const aiMatchAnalyticsService = {
@@ -763,4 +780,7 @@ export const aiMatchAnalyticsService = {
             headers: { 'Content-Type': 'multipart/form-data' }, timeout: 300000,
         });
     },
+    batchStatus: (videoIds: Array<string | number>) =>
+        api.post<{ videos: Record<string, { available: boolean; my_slot: number | null }> }>(`/ai-analytics/batch-status`, { video_ids: videoIds }),
+    mySummary: () => api.get<{ matches: PlayerMatchSummary[]; pending_setup: number }>(`/ai-analytics/me/summary`),
 };

@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useTutorialContext } from "@/contexts/TutorialContext";
-import { videoService, recordingService, getAssetUrl, getVideoThumbnailUrl, aiAnalysisService, organizerService, API_DOMAIN } from "@/lib/api";
+import { videoService, recordingService, getAssetUrl, getVideoThumbnailUrl, aiAnalysisService, organizerService, API_DOMAIN, aiMatchAnalyticsService } from "@/lib/api";
 import { LiveShareDialog } from "@/components/organizer/LiveShareDialog";
 import { getMatchKey, getCleanVideoTitle } from "@/lib/videoUtils";
 import { DashboardNavbar } from "@/components/dashboard/DashboardNavbar";
@@ -70,6 +70,7 @@ const Dashboard = () => {
   const [isRecordingModalOpen, setIsRecordingModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [playersVideo, setPlayersVideo] = useState<any | null>(null);
+  const [aiState, setAiState] = useState<Record<string, { available: boolean; my_slot: number | null }>>({});
   const [isQRScannerOpen, setIsQRScannerOpen] = useState(false);
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -242,6 +243,18 @@ const Dashboard = () => {
   }, [videos, t]);
 
   // Filter videos by search query
+  // Statistiques IA prêtes ? place J1-J4 déjà choisie ? (une seule requête pour toutes les cartes)
+  const videoIdsKey = videos.map((v) => v.id).join(",");
+  useEffect(() => {
+    const ids = videos.map((v) => v.id).filter(Boolean);
+    if (!ids.length) return;
+    let cancelled = false;
+    aiMatchAnalyticsService.batchStatus(ids)
+      .then((r) => { if (!cancelled) setAiState(r.data.videos || {}); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [videoIdsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const filteredVideos = videos.filter((video) => {
     // Filter by search query
     if (searchQuery.trim()) {
@@ -622,6 +635,8 @@ const Dashboard = () => {
                     onTriggerAI={handleTriggerAIVideo}
                     onSetupPlayers={() => setPlayersVideo(video)}
                     onOpenAnalytics={() => navigate(`/analytics/${video.id}`)}
+                    aiReady={!!aiState[String(video.id)]?.available}
+                    aiConfigured={aiState[String(video.id)]?.my_slot != null}
                   />
                 </motion.div>
               );
@@ -712,6 +727,7 @@ const Dashboard = () => {
         onClose={() => setPlayersVideo(null)}
         videoId={playersVideo?.id ?? null}
         title={playersVideo ? getCleanVideoTitle(playersVideo, 1) : undefined}
+        onSaved={(d) => setAiState((s) => ({ ...s, [String(d.video_id)]: { available: s[String(d.video_id)]?.available ?? false, my_slot: d.my_slot } }))}
       />
 
       <ShareVideoModal

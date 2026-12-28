@@ -1,7 +1,7 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { authService } from '@/lib/api';
+import { authService, termsNoticeService } from '@/lib/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -31,22 +31,42 @@ export default function CompleteProfileGate({ children }: { children: ReactNode 
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [tooYoung, setTooYoung] = useState(false);
+    // CGU + marketing : affichés seulement si le compte n'a jamais accepté les CGU (compte créé par un
+    // organisateur, Google…) ou s'il n'a pas donné son accord marketing. Sinon : date de naissance seule.
+    const [consents, setConsents] = useState<{ cgu: boolean; marketing: boolean } | null>(null);
+    const incomplete = isProfileIncomplete(user);
 
-    if (!isProfileIncomplete(user)) return <>{children}</>;
+    useEffect(() => {
+        if (!incomplete) return;
+        let cancelled = false;
+        termsNoticeService.get()
+            .then(({ data }) => { if (!cancelled) setConsents({ cgu: !!data.cgu_accepted, marketing: !!data.marketing_consent }); })
+            .catch(() => { if (!cancelled) setConsents({ cgu: !!user?.cgu_accepted_at, marketing: false }); });
+        return () => { cancelled = true; };
+    }, [incomplete, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    if (!incomplete) return <>{children}</>;
+    if (!consents) {
+        return (
+            <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-950">
+                <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+            </div>
+        );
+    }
 
     const needsBirthDate = !user?.birth_date;
+    const showConsents = !user?.cgu_accepted_at || !consents.cgu || !consents.marketing;
     const maxDate = new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().slice(0, 10);
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
         if (needsBirthDate && !birthDate) { setError(ERRORS.birth_date_required); return; }
-        if (!acceptCgu) { setError(ERRORS.cgu_required); return; }
+        if (showConsents && !acceptCgu) { setError(ERRORS.cgu_required); return; }
         try {
             setSaving(true);
             const { data } = await authService.completeProfile({
                 birth_date: needsBirthDate ? birthDate : undefined,
-                accept_cgu: true,
-                marketing_consent: marketing,
+                ...(showConsents ? { accept_cgu: true, marketing_consent: marketing } : {}),
             });
             setUser(data.user);
             localStorage.setItem('user', JSON.stringify(data.user));
@@ -79,7 +99,9 @@ export default function CompleteProfileGate({ children }: { children: ReactNode 
                         <CardHeader>
                             <CardTitle>Complétez votre profil</CardTitle>
                             <CardDescription>
-                                Avant de continuer, nous avons besoin de quelques informations. Cela ne prend qu'un instant.
+                                {showConsents
+                                    ? "Avant de continuer, nous avons besoin de quelques informations. Cela ne prend qu'un instant."
+                                    : 'Il ne manque que votre date de naissance. Cela ne prend qu\'un instant.'}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -99,6 +121,7 @@ export default function CompleteProfileGate({ children }: { children: ReactNode 
                                         <p className="text-xs text-gray-500">Spovio est réservé aux {MIN_AGE} ans et plus.</p>
                                     </div>
                                 )}
+                                {showConsents && (<>
                                 <label className="flex cursor-pointer items-start gap-2 text-sm">
                                     <Checkbox className="mt-0.5" checked={acceptCgu} onCheckedChange={(v) => setAcceptCgu(v === true)} />
                                     <span>
@@ -111,6 +134,7 @@ export default function CompleteProfileGate({ children }: { children: ReactNode 
                                     <Checkbox className="mt-0.5" checked={marketing} onCheckedChange={(v) => setMarketing(v === true)} />
                                     <span>J'accepte de recevoir les actualités et offres de Spovio (facultatif)</span>
                                 </label>
+                                </>)}
                                 {error && <p className="text-sm text-red-600">{error}</p>}
                                 <Button type="submit" className="w-full" disabled={saving}>
                                     {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Valider'}
