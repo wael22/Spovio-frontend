@@ -1,128 +1,161 @@
 /** Raquette et balle de padel dessinées en SVG (détaillées, aux couleurs Spovio). */
 
-// Forme de la tête (goutte arrondie, comme une raquette de padel)
-const HEAD = "M100 16 C155 16 184 56 184 108 C184 160 152 208 100 214 C48 208 16 160 16 108 C16 56 45 16 100 16 Z";
-const FACE = "M100 28 C148 28 172 62 172 108 C172 152 145 194 100 200 C55 194 28 152 28 108 C28 62 52 28 100 28 Z";
+// Forme de la tête : goutte de padel (haut large et plat, se resserre vers la gorge)
+const HEAD = "M100 6 C150 6 190 28 192 80 C194 130 168 174 130 202 C120 209 109 213 100 213 C91 213 80 209 70 202 C32 174 6 130 8 80 C10 28 50 6 100 6 Z";
+const FACE = "M100 16 C145 16 180 35 182 80 C184 125 160 165 126 191 C117 198 108 202 100 202 C92 202 83 198 74 191 C40 165 16 125 18 80 C20 35 55 16 100 16 Z";
+// Gorge : deux bras qui rejoignent le manche, avec l'ouverture triangulaire au centre
+const THROAT = "M58 186 C 70 214 82 236 84 262 L116 262 C118 236 130 214 142 186 C 128 200 114 207 100 208 C 86 207 72 200 58 186 Z";
+const THROAT_HOLE = "M80 219 C 92 223 108 223 120 219 C 112 231 106 242 104 252 L96 252 C 94 242 88 231 80 219 Z";
 
-// Trous du tamis : rangées décalées, seulement à l'intérieur de la face, sans toucher le logo
-const HOLES: { x: number; y: number; r: number }[] = [];
-for (let row = 0; row < 10; row++) {
-  const y = 46 + row * 16.5;
-  const n = row % 2 ? 8 : 9;
-  for (let i = 0; i < n; i++) {
-    const x = 100 + (i - (n - 1) / 2) * 15.5;
-    const dx = (x - 100) / 66, dy = (y - 112) / 84;
-    if (dx * dx + dy * dy < 0.8 && !(y > 100 && y < 132)) HOLES.push({ x, y, r: 3.4 + 0.5 * (1 - Math.hypot(dx, dy)) });
-  }
-}
+// Trous du tamis (calculés pour rester dans la goutte, sans toucher la marque en bas)
+const HOLES: { x: number; y: number; r: number }[] = [
+  { x: 52.5, y: 42, r: 5.2 },
+  { x: 71.5, y: 42, r: 5.2 },
+  { x: 90.5, y: 42, r: 5.2 },
+  { x: 109.5, y: 42, r: 5.2 },
+  { x: 128.5, y: 42, r: 5.2 },
+  { x: 147.5, y: 42, r: 5.2 },
+  { x: 43.0, y: 59, r: 5.15 },
+  { x: 62.0, y: 59, r: 5.15 },
+  { x: 81.0, y: 59, r: 5.15 },
+  { x: 100.0, y: 59, r: 5.15 },
+  { x: 119.0, y: 59, r: 5.15 },
+  { x: 138.0, y: 59, r: 5.15 },
+  { x: 157.0, y: 59, r: 5.15 },
+  { x: 33.5, y: 76, r: 5.1 },
+  { x: 52.5, y: 76, r: 5.1 },
+  { x: 71.5, y: 76, r: 5.1 },
+  { x: 90.5, y: 76, r: 5.1 },
+  { x: 109.5, y: 76, r: 5.1 },
+  { x: 128.5, y: 76, r: 5.1 },
+  { x: 147.5, y: 76, r: 5.1 },
+  { x: 166.5, y: 76, r: 5.1 },
+  { x: 43.0, y: 93, r: 5.05 },
+  { x: 62.0, y: 93, r: 5.05 },
+  { x: 81.0, y: 93, r: 5.05 },
+  { x: 100.0, y: 93, r: 5.05 },
+  { x: 119.0, y: 93, r: 5.05 },
+  { x: 138.0, y: 93, r: 5.05 },
+  { x: 157.0, y: 93, r: 5.05 },
+  { x: 33.5, y: 110, r: 5.0 },
+  { x: 52.5, y: 110, r: 5.0 },
+  { x: 71.5, y: 110, r: 5.0 },
+  { x: 90.5, y: 110, r: 5.0 },
+  { x: 109.5, y: 110, r: 5.0 },
+  { x: 128.5, y: 110, r: 5.0 },
+  { x: 147.5, y: 110, r: 5.0 },
+  { x: 166.5, y: 110, r: 5.0 },
+  { x: 43.0, y: 127, r: 4.95 },
+  { x: 62.0, y: 127, r: 4.95 },
+  { x: 81.0, y: 127, r: 4.95 },
+  { x: 100.0, y: 127, r: 4.95 },
+  { x: 119.0, y: 127, r: 4.95 },
+  { x: 138.0, y: 127, r: 4.95 },
+  { x: 157.0, y: 127, r: 4.95 },
+  { x: 52.5, y: 144, r: 4.9 },
+  { x: 71.5, y: 144, r: 4.9 },
+  { x: 90.5, y: 144, r: 4.9 },
+  { x: 109.5, y: 144, r: 4.9 },
+  { x: 128.5, y: 144, r: 4.9 },
+  { x: 147.5, y: 144, r: 4.9 },
+];
 
+/** Raquette de padel réaliste aux couleurs Spovio (trous ajourés : on voit le fond à travers). */
 export function PadelRacket({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 200 410" className={className} aria-hidden="true">
       <defs>
-        {/* surface rugueuse (sablée) du tamis */}
-        <filter id="pg-sand" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="2" seed="7" />
-          <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .22 0" />
-          <feComposite in2="SourceGraphic" operator="in" />
-        </filter>
-        <pattern id="pg-carbon" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="6" height="6" fill="#121A2E" />
-          <rect width="3" height="3" fill="#1B2540" />
-          <rect x="3" y="3" width="3" height="3" fill="#1B2540" />
-        </pattern>
-        {/* éclairage bombé de la face */}
-        <radialGradient id="pg-light" cx="38%" cy="30%" r="75%">
-          <stop offset="0" stopColor="#fff" stopOpacity=".32" />
-          <stop offset=".35" stopColor="#fff" stopOpacity=".08" />
-          <stop offset=".7" stopColor="#000" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity=".45" />
+        {/* dégradé de la face : cyan Spovio en haut, bleu nuit en bas */}
+        <linearGradient id="pr-face" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#22D8F2" />
+          <stop offset=".42" stopColor="#0A9CC4" />
+          <stop offset=".7" stopColor="#0C2D52" />
+          <stop offset="1" stopColor="#0A1428" />
+        </linearGradient>
+        <linearGradient id="pr-mint" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#9CF5DE" />
+          <stop offset="1" stopColor="#3FD9C2" stopOpacity=".2" />
+        </linearGradient>
+        {/* volume : lumière en haut à gauche, ombre sur les bords */}
+        <radialGradient id="pr-light" cx="34%" cy="26%" r="80%">
+          <stop offset="0" stopColor="#fff" stopOpacity=".28" />
+          <stop offset=".4" stopColor="#fff" stopOpacity=".05" />
+          <stop offset=".75" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity=".35" />
         </radialGradient>
-        {/* cadre biseauté */}
-        <linearGradient id="pg-frame" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3A4868" />
-          <stop offset=".4" stopColor="#141C30" />
-          <stop offset="1" stopColor="#05080F" />
+        <linearGradient id="pr-frame" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#24324F" />
+          <stop offset=".45" stopColor="#0E1628" />
+          <stop offset="1" stopColor="#03060C" />
         </linearGradient>
-        <linearGradient id="pg-edge" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#7DEBFF" />
-          <stop offset=".5" stopColor="#00D4FF" />
-          <stop offset="1" stopColor="#00799A" />
+        <linearGradient id="pr-shine" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset=".5" stopColor="#fff" stopOpacity=".55" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id="pg-swoosh" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#00D4FF" stopOpacity="0" />
-          <stop offset=".4" stopColor="#00D4FF" stopOpacity=".9" />
-          <stop offset="1" stopColor="#7DEBFF" />
-        </linearGradient>
-        <radialGradient id="pg-hole" cx="50%" cy="30%" r="65%">
-          <stop offset="0" stopColor="#000" />
-          <stop offset=".7" stopColor="#02040A" />
-          <stop offset="1" stopColor="#1A2338" />
-        </radialGradient>
-        {/* grip : surgrip blanc enroulé, perforé */}
-        <pattern id="pg-grip" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
-          <rect width="12" height="12" fill="#EEF2F7" />
-          <rect width="12" height="1.6" fill="#B8C2D2" />
-          <circle cx="3" cy="6" r=".8" fill="#C9D1DE" />
-          <circle cx="9" cy="6" r=".8" fill="#C9D1DE" />
+        {/* surgrip noir enroulé */}
+        <pattern id="pr-grip" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+          <rect width="10" height="10" fill="#1A1E27" />
+          <rect width="10" height="1.3" fill="#363C4A" />
+          <rect y="1.3" width="10" height=".6" fill="#05070A" />
         </pattern>
-        <linearGradient id="pg-round" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#000" stopOpacity=".35" />
-          <stop offset=".3" stopColor="#fff" stopOpacity=".25" />
-          <stop offset=".55" stopColor="#fff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity=".4" />
+        <linearGradient id="pr-round" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#000" stopOpacity=".5" />
+          <stop offset=".32" stopColor="#fff" stopOpacity=".16" />
+          <stop offset=".6" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity=".55" />
         </linearGradient>
-        <clipPath id="pg-face"><path d={FACE} /></clipPath>
+        {/* trous et ouverture de la gorge découpés (transparents) */}
+        <mask id="pr-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="410">
+          <rect width="200" height="410" fill="#fff" />
+          {HOLES.map((h, i) => <circle key={i} cx={h.x} cy={h.y} r={h.r} fill="#000" />)}
+          <path d={THROAT_HOLE} fill="#000" />
+        </mask>
+        <clipPath id="pr-faceclip"><path d={FACE} /></clipPath>
       </defs>
 
-      {/* dragonne */}
-      <path d="M100 398 C 66 404 52 380 66 366 C 78 354 96 360 100 372" fill="none" stroke="#0B1120" strokeWidth="5" strokeLinecap="round" />
-      <path d="M100 398 C 66 404 52 380 66 366 C 78 354 96 360 100 372" fill="none" stroke="#00D4FF" strokeWidth="2" strokeLinecap="round" />
+      {/* dragonne (cordon) */}
+      <path d="M104 396 C 124 404 150 402 168 392 C 178 386 176 376 166 378 C 150 382 128 392 106 390" fill="none" stroke="#0A0C10" strokeWidth="3.2" strokeLinecap="round" />
 
       {/* manche */}
-      <rect x="83" y="250" width="34" height="132" rx="10" fill="url(#pg-grip)" />
-      <rect x="83" y="250" width="34" height="132" rx="10" fill="url(#pg-round)" />
-      <rect x="80" y="246" width="40" height="14" rx="5" fill="#0B1120" />
-      <rect x="80" y="252" width="40" height="2" fill="#00D4FF" opacity=".8" />
-      <path d="M79 376 h42 v10 a8 8 0 0 1 -8 8 h-26 a8 8 0 0 1 -8 -8 Z" fill="#0B1120" />
-      <rect x="79" y="379" width="42" height="2.5" fill="#00D4FF" />
+      <rect x="84" y="258" width="32" height="128" rx="9" fill="url(#pr-grip)" />
+      <rect x="84" y="258" width="32" height="128" rx="9" fill="url(#pr-round)" />
+      <path d="M80 380 h40 v7 a9 9 0 0 1 -9 9 h-22 a9 9 0 0 1 -9 -9 Z" fill="#0A0C10" />
+      <rect x="80" y="380" width="40" height="2" fill="#00D4FF" opacity=".85" />
 
-      {/* gorge : deux bras pleins et l'ouverture centrale */}
-      <path d="M52 186 C 64 214 80 232 84 250 L116 250 C120 232 136 214 148 186 C 132 200 116 207 100 208 C 84 207 68 200 52 186 Z" fill="url(#pg-carbon)" />
-      <path d="M52 186 C 64 214 80 232 84 250 L116 250 C120 232 136 214 148 186 C 132 200 116 207 100 208 C 84 207 68 200 52 186 Z" fill="url(#pg-light)" />
-      <path d="M100 214 C 92 224 89 234 90 242 L110 242 C111 234 108 224 100 214 Z" fill="#02040A" />
-      <path d="M52 186 C 64 214 80 232 84 250 M148 186 C 136 214 120 232 116 250" fill="none" stroke="url(#pg-edge)" strokeWidth="2" />
+      <g mask="url(#pr-cut)">
+        {/* gorge */}
+        <path d={THROAT} fill="url(#pr-frame)" />
+        <path d={THROAT} fill="url(#pr-light)" opacity=".6" />
+        <path d={THROAT} fill="none" stroke="#3B5A86" strokeOpacity=".7" strokeWidth="1.2" />
 
-      {/* cadre : épaisseur, biseau et liseré */}
-      <path d={HEAD} fill="url(#pg-frame)" />
-      <path d={HEAD} fill="none" stroke="url(#pg-edge)" strokeWidth="2.5" />
-      <path d={HEAD} fill="none" stroke="#fff" strokeOpacity=".25" strokeWidth="1" transform="translate(-1 -1)" />
+        {/* cadre */}
+        <path d={HEAD} fill="url(#pr-frame)" />
 
-      {/* protection transparente en haut du cadre */}
-      <path d="M36 58 C 56 22 144 22 164 58" fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth="10" strokeLinecap="round" />
-      <path d="M38 56 C 58 24 142 24 162 56" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.2" strokeLinecap="round" />
-
-      {/* tamis */}
-      <g clipPath="url(#pg-face)">
-        <rect width="200" height="220" fill="url(#pg-carbon)" />
-        {/* graphisme */}
-        <path d="M10 170 C 70 120 120 200 190 120 L190 220 L10 220 Z" fill="#00D4FF" opacity=".14" />
-        <path d="M14 162 C 70 116 126 196 186 116" fill="none" stroke="url(#pg-swoosh)" strokeWidth="5" strokeLinecap="round" />
-        <path d="M20 176 C 72 136 124 206 182 134" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.5" />
-        {HOLES.map((h, i) => (
-          <g key={i}>
-            <circle cx={h.x} cy={h.y} r={h.r} fill="url(#pg-hole)" />
-            <path d={`M${h.x - h.r * 0.8} ${h.y + h.r * 0.45} A ${h.r} ${h.r} 0 0 0 ${h.x + h.r * 0.8} ${h.y + h.r * 0.45}`} fill="none" stroke="#8FA3C8" strokeWidth=".7" opacity=".8" />
-          </g>
-        ))}
-        {/* marque */}
-        <text x="100" y="124" textAnchor="middle" fontFamily="Archivo, Inter, sans-serif" fontWeight="900" fontStyle="italic" fontSize="27" letterSpacing="1.5" fill="#fff">SPOVIO</text>
-        <rect x="56" y="130" width="88" height="2.5" rx="1.2" fill="#00D4FF" />
-        <rect width="200" height="220" fill="#fff" filter="url(#pg-sand)" />
-        <rect width="200" height="220" fill="url(#pg-light)" />
+        {/* face */}
+        <g clipPath="url(#pr-faceclip)">
+          <rect width="200" height="220" fill="url(#pr-face)" />
+          {/* graphisme Spovio : deux vagues qui traversent la face */}
+          <path d="M0 140 C 50 100 110 160 200 86 L200 100 C 112 174 52 118 0 158 Z" fill="#00D4FF" opacity=".9" />
+          <path d="M0 162 C 56 126 116 182 200 114 L200 122 C 118 190 58 136 0 170 Z" fill="url(#pr-mint)" />
+          <path d="M0 60 C 30 70 40 110 20 160 L0 170 Z" fill="url(#pr-mint)" opacity=".55" />
+          {/* marque */}
+          <text x="100" y="31" textAnchor="middle" fontFamily="Archivo, Inter, sans-serif" fontStyle="italic" fontWeight="600" fontSize="7" letterSpacing="3" fill="#0B1120" opacity=".65">MYSMASH</text>
+          <text x="100" y="174" textAnchor="middle" fontFamily="Archivo, Inter, sans-serif" fontWeight="900" fontSize="15" letterSpacing="2" fill="#7DEBFF">SPOVIO</text>
+          <rect width="200" height="220" fill="url(#pr-light)" />
+        </g>
+        {/* liseré extérieur (visible sur fond sombre) */}
+        <path d={HEAD} fill="none" stroke="#3B5A86" strokeOpacity=".9" strokeWidth="1.4" />
+        {/* bord intérieur du cadre */}
+        <path d={FACE} fill="none" stroke="#000" strokeOpacity=".5" strokeWidth="2.5" />
+        {/* reflet sur le haut du cadre */}
+        <path d="M42 26 C 68 10 132 10 158 26" fill="none" stroke="url(#pr-shine)" strokeWidth="3" strokeLinecap="round" />
       </g>
-      {/* ombre intérieure du cadre sur le tamis */}
-      <path d={FACE} fill="none" stroke="#000" strokeOpacity=".55" strokeWidth="4" />
+
+      {/* épaisseur des trous : petit bord sombre en haut de chaque trou */}
+      {HOLES.map((h, i) => (
+        <path key={i} d={`M${h.x - h.r} ${h.y} A ${h.r} ${h.r} 0 0 1 ${h.x + h.r} ${h.y}`} fill="none" stroke="#04101F" strokeOpacity=".55" strokeWidth="1.1" />
+      ))}
     </svg>
   );
 }
