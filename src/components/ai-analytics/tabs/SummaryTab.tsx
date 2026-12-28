@@ -1,0 +1,264 @@
+import { useMemo } from 'react';
+import { motion } from 'framer-motion';
+import { Trophy, Award, Medal, CheckCircle2, Target, Bot } from 'lucide-react';
+import type { AnalyticsPlayer } from '../PlayerSelector';
+import { InfoPopup } from '../InfoPopup';
+import { SECTION_INFO } from '../sectionInfo';
+import type { MatchAnalytics } from '@/types/aiAnalytics';
+import { MISSING } from '@/components/ai-analytics/lib/displayMode';
+
+interface SummaryTabProps {
+  player: AnalyticsPlayer;
+  analyticsData?: MatchAnalytics;
+}
+
+export function SummaryTab({ player, analyticsData }: SummaryTabProps) {
+  const { smashMaxSpeed, distStr, srvRegPct, srvBarPct, speedQualifier, distQualifier, srvQualifier, srvSubtitle, speedSubtitle, distSubtitle, coachStrengths, coachImprovements, speedBarPct, distBarPct } = useMemo(() => {
+    const playerId = player.playerId || `J${player.id}`;
+    const realSummary = analyticsData?.summary?.[playerId];
+
+    if (realSummary) {
+      const stats = realSummary.best_stats || [];
+      // A stat that was not computed is "—", never a fake 0
+      const srvStat = stats[0] || { value: MISSING, qualifier: '—', subtitle: '' };
+      const speedStat = stats[1] || { value: MISSING, qualifier: '—', subtitle: '' };
+      const distStat = stats[2] || { value: MISSING, qualifier: '—', subtitle: '' };
+
+      const advice = realSummary.coach_advice;
+
+      const speedNum = parseFloat(speedStat.value) || 0;
+      const distNum = parseFloat(distStat.value) || 0;
+
+      return {
+        smashMaxSpeed: speedStat.value,
+        distStr: distStat.value,
+        srvRegPct: srvStat.value,
+        srvBarPct: `${Math.min(100, parseFloat(srvStat.value) || 0)}%`,
+        speedQualifier: speedStat.qualifier || '—',
+        distQualifier: distStat.qualifier || '—',
+        srvQualifier: srvStat.qualifier || '—',
+        srvSubtitle: srvStat.subtitle || '',
+        speedSubtitle: speedStat.subtitle || '',
+        distSubtitle: distStat.subtitle || '',
+        coachStrengths: advice?.strengths ?? [],
+        coachImprovements: advice?.improvements ?? [],
+        speedBarPct: `${Math.min(100, Math.round(speedNum * 100 / 150))}%`,
+        distBarPct: `${Math.min(100, Math.round(distNum * 100))}%`,
+      };
+    }
+
+    return {
+      smashMaxSpeed: '— km/h',
+      distStr: '— km',
+      srvRegPct: '—',
+      srvBarPct: '0%',
+      speedQualifier: '—',
+      distQualifier: '—',
+      srvQualifier: '—',
+      srvSubtitle: '',
+      speedSubtitle: '',
+      distSubtitle: '',
+      coachStrengths: [] as string[],
+      coachImprovements: [] as string[],
+      speedBarPct: '0%',
+      distBarPct: '0%',
+    };
+  }, [player, analyticsData]);
+  return (
+    <div className="space-y-6">
+      {/* Top 3 Performances */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-card text-card-foreground border border-border rounded-2xl shadow-lg overflow-hidden"
+      >
+        <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600">
+          <div className="flex items-center gap-2">
+            <Trophy className="w-4 h-4 text-white" />
+            <span className="text-xs font-bold uppercase tracking-wider text-white" style={{ fontFamily: 'Montserrat, sans-serif' }}>Vos Meilleures Stats</span>
+          </div>
+          <InfoPopup {...SECTION_INFO.meilleures_stats} />
+        </div>
+        <div className="p-6">
+
+        <div className="space-y-4">
+          {/* #1 Serve regularity: rests on the serve fault detection */}
+          {(
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            className="relative p-4 bg-primary/10 border-l-4 border-primary rounded-xl border border-border"
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-primary/20 rounded-xl text-primary font-black text-xl flex items-center justify-center">
+                <Trophy className="w-6 h-6 text-primary" />
+              </div>
+              <div className="flex-1">
+                <div className="font-bold mb-1">Régularité au Service : {srvRegPct}</div>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: srvBarPct }}
+                      transition={{ duration: 1, delay: 0.3 }}
+                      className="h-full bg-gradient-to-r from-primary to-cyan-400 rounded-full"
+                    />
+                  </div>
+                  <span className="text-sm font-bold text-primary">{srvQualifier}</span>
+                </div>
+                {srvSubtitle && <p className="text-xs text-muted-foreground mt-1">{srvSubtitle}</p>}
+              </div>
+            </div>
+          </motion.div>
+          )}
+
+          {/* #2 Performance */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.3 }}
+            className="relative p-4 bg-cyan-500/10 border-l-4 border-cyan-500 rounded-xl border border-border"
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-cyan-500/20 rounded-xl text-cyan-500 font-black text-xl flex items-center justify-center">
+                <Award className="w-6 h-6 text-cyan-500" />
+              </div>
+              <div className="flex-1">
+                <div className="font-bold mb-1 flex items-center gap-1.5 flex-wrap">Vitesse Max Frappe : {smashMaxSpeed}</div>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: speedBarPct }}
+                      transition={{ duration: 1, delay: 0.4 }}
+                      className="h-full bg-gradient-to-r from-cyan-500 to-teal-400 rounded-full"
+                    />
+                  </div>
+                  <span className="text-sm font-bold text-cyan-500">{speedQualifier}</span>
+                </div>
+                {speedSubtitle && <p className="text-xs text-muted-foreground mt-1">{speedSubtitle}</p>}
+              </div>
+            </div>
+          </motion.div>
+
+          {/* #3 Performance */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.4 }}
+            className="relative p-4 bg-emerald-500/10 border-l-4 border-emerald-500 rounded-xl border border-border"
+          >
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-emerald-500/20 rounded-xl text-emerald-500 font-black text-xl flex items-center justify-center">
+                <Medal className="w-6 h-6 text-emerald-500" />
+              </div>
+              <div className="flex-1">
+                <div className="font-bold mb-1">Volume de Jeu : {distStr} parcourus</div>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: distBarPct }}
+                      transition={{ duration: 1, delay: 0.5 }}
+                      className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full"
+                    />
+                  </div>
+                  <span className="text-sm font-bold text-emerald-500">{distQualifier}</span>
+                </div>
+                {distSubtitle && <p className="text-xs text-muted-foreground mt-1">{distSubtitle}</p>}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+        </div>
+      </motion.div>
+
+      {/* Progression — hidden when only one match (no data to show) */}
+
+      {/* AI Coach Tips: fixed rules on uncertain values */}
+      {(
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.6 }}
+        className="bg-gradient-to-br from-primary via-blue-600 to-indigo-900 rounded-2xl shadow-xl text-white border border-primary/30 overflow-hidden"
+      >
+        <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600">
+          <div className="flex items-center gap-2">
+            <Bot className="w-4 h-4 text-white" />
+            <span className="text-xs font-bold uppercase tracking-wider text-white" style={{ fontFamily: 'Montserrat, sans-serif' }}>Conseils Du Coach IA</span>
+          </div>
+          <InfoPopup {...SECTION_INFO.coach_ia} />
+        </div>
+        <div className="p-6">
+
+        <div className="space-y-4">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+              <span className="font-semibold">Points forts :</span>
+            </div>
+            <ul className="space-y-1 ml-6 text-sm text-white/90">
+              {coachStrengths.map((tip: string, i: number) => (
+                <li key={i}>• {tip}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <Target className="w-4 h-4 text-cyan-300 shrink-0" />
+              <span className="font-semibold">Axes d'amélioration :</span>
+            </div>
+            <ul className="space-y-1 ml-6 text-sm text-white/90">
+              {coachImprovements.map((tip: string, i: number) => (
+                <li key={i}>• {tip}</li>
+              ))}
+            </ul>
+          </div>
+
+        </div>
+        </div>
+      </motion.div>
+      )}
+
+      {/* Speed P98 (enriched) */}
+      {(() => {
+        const playerId = player.playerId || `J${player.id}`;
+        const enriched = analyticsData?.enriched?.[playerId];
+        const sp = enriched?.speed_p98;
+        if (!sp || sp.speed_p98_kmh === 0) return null;
+        return (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
+            className="bg-card text-card-foreground border border-border rounded-2xl shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2.5 bg-gradient-to-r from-primary to-indigo-600">
+              <div className="flex items-center gap-2">
+                <Award className="w-4 h-4 text-white" />
+                <span className="text-xs font-bold uppercase tracking-wider text-white" style={{ fontFamily: 'Montserrat, sans-serif' }}>Vitesse Avancée (P98)</span>
+              </div>
+              <InfoPopup {...SECTION_INFO.vitesse_avancee} />
+            </div>
+            <div className="p-4 sm:p-5">
+            <div className={`grid grid-cols-2 gap-3`}>
+              <div className="bg-primary/10 rounded-xl p-3 text-center">
+                <p className="text-xl font-extrabold text-primary">{sp.speed_p98_kmh} km/h</p>
+                <p className="text-[10px] text-muted-foreground font-semibold uppercase">Vitesse P98</p>
+                <p className="text-[9px] text-muted-foreground">Plus fiable que le max</p>
+              </div>
+              {/* Another sprint count than the Intensity tab's: hidden in production */}
+              {(
+                <div className="bg-orange-500/10 rounded-xl p-3 text-center">
+                  <p className="text-xl font-extrabold text-orange-500">{sp.sprints_gt_5ms}</p>
+                  <p className="text-[10px] text-muted-foreground font-semibold uppercase">Sprints &gt;18 km/h</p>
+                </div>
+              )}
+            </div>
+            </div>
+          </motion.div>
+        );
+      })()}
+    </div>
+  );
+}
+

@@ -621,6 +621,7 @@ const Dashboard = () => {
                     aiStatus={video.ai_status}
                     onTriggerAI={handleTriggerAIVideo}
                     onSetupPlayers={() => setPlayersVideo(video)}
+                    onOpenAnalytics={() => navigate(`/analytics/${video.id}`)}
                   />
                 </motion.div>
               );
