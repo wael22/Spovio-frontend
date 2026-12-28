@@ -1,5 +1,6 @@
 import { Layout } from "@/components/layout/Layout";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 
 // Politique de confidentialité SPOVIO SARL – MySmash, version 2.0 (26 décembre 2026).
 // Source : document Google « POLITIQUE DE CONFIDENTIALITÉ », recopié mot pour mot.
@@ -20,7 +21,7 @@ const PrivacyPage = () => {
                         <p className="text-lg text-foreground mb-8">SPOVIO SARL – MySmash</p>
 
                         <div className="prose prose-invert max-w-none space-y-8 text-muted-foreground">
-                            <p>Dernière mise à jour : 26 décembre 2026 · Version 2.0</p>
+                            <p>Dernière mise à jour : 26 décembre 2026 · Version 2.0 · <Link to="/privacy/v1" className="text-primary hover:underline">Version 1.0 (archivée)</Link></p>
 
                             <div className="space-y-4">
                                 <p>SPOVIO SARL (ci-après « SPOVIO », « Nous » ou « la Société ») accorde une importance particulière à la protection de la vie privée et des données personnelles des utilisateurs de ses services.</p>
