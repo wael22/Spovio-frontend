@@ -45,7 +45,7 @@ export function AnalysisShot({ playing, label, onStats }: { playing: boolean; la
       PLAYERS.forEach((_, i) => {
         const { x, y } = pos(i, t);
         const g = hctx.createRadialGradient(x / 2, y / 2, 0, x / 2, y / 2, 28);
-        g.addColorStop(0, "rgba(0,212,255,0.05)"); g.addColorStop(1, "rgba(0,212,255,0)");
+        g.addColorStop(0, "rgba(14,165,233,0.05)"); g.addColorStop(1, "rgba(14,165,233,0)");
         hctx.fillStyle = g;
         hctx.fillRect(x / 2 - 28, y / 2 - 28, 56, 56);
       });
@@ -106,7 +106,7 @@ export function AnalysisShot({ playing, label, onStats }: { playing: boolean; la
           ctx.fillStyle = "rgba(6,10,20,.85)";
           ctx.beginPath(); ctx.roundRect(mx - 46, my - 34, 92, 28, 8); ctx.fill();
           ctx.fillStyle = s.back ? "#FF6B6B" : "#D3E438";
-          ctx.font = "600 17px Archivo, Inter, system-ui, sans-serif";
+          ctx.font = "600 17px Orbitron, Inter, system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(`${s.speed} km/h`, mx, my - 14);
           ctx.globalAlpha = 1;
@@ -115,7 +115,7 @@ export function AnalysisShot({ playing, label, onStats }: { playing: boolean; la
 
       // joueurs suivis : traînée + cadre de détection
       PLAYERS.forEach((p, i) => {
-        ctx.strokeStyle = p.team ? "rgba(255,255,255,.55)" : "rgba(0,212,255,.75)";
+        ctx.strokeStyle = p.team ? "rgba(255,255,255,.55)" : "rgba(14,165,233,.75)";
         ctx.lineWidth = 3;
         ctx.beginPath();
         for (let j = 0; j <= 40; j++) {
@@ -124,10 +124,10 @@ export function AnalysisShot({ playing, label, onStats }: { playing: boolean; la
         }
         ctx.stroke();
         const { x, y } = pos(i, t);
-        ctx.fillStyle = p.team ? "#FFFFFF" : "#00D4FF";
+        ctx.fillStyle = p.team ? "#FFFFFF" : "#0EA5E9";
         ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill();
         // cadre de détection aux coins
-        ctx.strokeStyle = p.team ? "#FFFFFF" : "#00D4FF";
+        ctx.strokeStyle = p.team ? "#FFFFFF" : "#0EA5E9";
         ctx.lineWidth = 2.5;
         const r = 24, c = 8;
         [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {

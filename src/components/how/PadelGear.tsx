@@ -67,14 +67,14 @@ export function PadelRacket({ className = "" }: { className?: string }) {
       <defs>
         {/* dégradé de la face : cyan Spovio en haut, bleu nuit en bas */}
         <linearGradient id="pr-face" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#22D8F2" />
-          <stop offset=".42" stopColor="#0A9CC4" />
+          <stop offset="0" stopColor="#38BDF8" />
+          <stop offset=".42" stopColor="#0284C7" />
           <stop offset=".7" stopColor="#0C2D52" />
           <stop offset="1" stopColor="#0A1428" />
         </linearGradient>
         <linearGradient id="pr-mint" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9CF5DE" />
-          <stop offset="1" stopColor="#3FD9C2" stopOpacity=".2" />
+          <stop offset="0" stopColor="#6EE7B7" />
+          <stop offset="1" stopColor="#10B981" stopOpacity=".2" />
         </linearGradient>
         {/* volume : lumière en haut à gauche, ombre sur les bords */}
         <radialGradient id="pr-light" cx="34%" cy="26%" r="80%">
@@ -121,7 +121,7 @@ export function PadelRacket({ className = "" }: { className?: string }) {
       <rect x="84" y="258" width="32" height="128" rx="9" fill="url(#pr-grip)" />
       <rect x="84" y="258" width="32" height="128" rx="9" fill="url(#pr-round)" />
       <path d="M80 380 h40 v7 a9 9 0 0 1 -9 9 h-22 a9 9 0 0 1 -9 -9 Z" fill="#0A0C10" />
-      <rect x="80" y="380" width="40" height="2" fill="#00D4FF" opacity=".85" />
+      <rect x="80" y="380" width="40" height="2" fill="#0EA5E9" opacity=".85" />
 
       <g mask="url(#pr-cut)">
         {/* gorge */}
@@ -136,12 +136,12 @@ export function PadelRacket({ className = "" }: { className?: string }) {
         <g clipPath="url(#pr-faceclip)">
           <rect width="200" height="220" fill="url(#pr-face)" />
           {/* graphisme Spovio : deux vagues qui traversent la face */}
-          <path d="M0 140 C 50 100 110 160 200 86 L200 100 C 112 174 52 118 0 158 Z" fill="#00D4FF" opacity=".9" />
+          <path d="M0 140 C 50 100 110 160 200 86 L200 100 C 112 174 52 118 0 158 Z" fill="#0EA5E9" opacity=".9" />
           <path d="M0 162 C 56 126 116 182 200 114 L200 122 C 118 190 58 136 0 170 Z" fill="url(#pr-mint)" />
           <path d="M0 60 C 30 70 40 110 20 160 L0 170 Z" fill="url(#pr-mint)" opacity=".55" />
           {/* marque */}
-          <text x="100" y="31" textAnchor="middle" fontFamily="Archivo, Inter, sans-serif" fontStyle="italic" fontWeight="600" fontSize="7" letterSpacing="3" fill="#0B1120" opacity=".65">MYSMASH</text>
-          <text x="100" y="174" textAnchor="middle" fontFamily="Archivo, Inter, sans-serif" fontWeight="900" fontSize="15" letterSpacing="2" fill="#7DEBFF">SPOVIO</text>
+          <text x="100" y="31" textAnchor="middle" fontFamily="Orbitron, Inter, sans-serif" fontStyle="italic" fontWeight="600" fontSize="7" letterSpacing="3" fill="#0B1120" opacity=".65">MYSMASH</text>
+          <text x="100" y="174" textAnchor="middle" fontFamily="Orbitron, Inter, sans-serif" fontWeight="900" fontSize="15" letterSpacing="2" fill="#7DD3FC">SPOVIO</text>
           <rect width="200" height="220" fill="url(#pr-light)" />
         </g>
         {/* liseré extérieur (visible sur fond sombre) */}
@@ -197,7 +197,7 @@ export function PadelBall({ className = "" }: { className?: string }) {
 const HEAD_COLOR = "var(--rk-head, #0B1120)";
 
 /** Petite raquette pour les boutons (lisible à 16–30 px). */
-export function MiniRacket({ className = "", rim = "#00D4FF" }: { className?: string; rim?: string }) {
+export function MiniRacket({ className = "", rim = "#0EA5E9" }: { className?: string; rim?: string }) {
   return (
     <svg viewBox="0 0 40 72" className={className} aria-hidden="true">
       <rect x="16" y="44" width="8" height="26" rx="3" fill="#F4F6FA" strokeWidth="2" style={{ stroke: HEAD_COLOR }} />

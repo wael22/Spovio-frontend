@@ -19,14 +19,14 @@ export function drawCourt(ctx: CanvasRenderingContext2D) {
   ctx.moveTo(NET - SERVICE, 300); ctx.lineTo(NET + SERVICE, 300);
   ctx.stroke();
   // vitres du fond et des côtés
-  ctx.strokeStyle = "rgba(0,212,255,.35)";
+  ctx.strokeStyle = "rgba(14,165,233,.35)";
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.moveTo(C.x0 + 160, C.y0 - 8); ctx.lineTo(C.x0 - 8, C.y0 - 8); ctx.lineTo(C.x0 - 8, C.y1 + 8); ctx.lineTo(C.x0 + 160, C.y1 + 8);
   ctx.moveTo(C.x1 - 160, C.y0 - 8); ctx.lineTo(C.x1 + 8, C.y0 - 8); ctx.lineTo(C.x1 + 8, C.y1 + 8); ctx.lineTo(C.x1 - 160, C.y1 + 8);
   ctx.stroke();
   // filet
-  ctx.strokeStyle = "#00D4FF";
+  ctx.strokeStyle = "#0EA5E9";
   ctx.lineWidth = 4;
   ctx.setLineDash([10, 7]);
   ctx.beginPath(); ctx.moveTo(NET, C.y0 - 20); ctx.lineTo(NET, C.y1 + 20); ctx.stroke();

@@ -103,7 +103,7 @@ function PadelScene({ docLabel }: { docLabel: string }) {
           <svg viewBox="0 0 24 24" className="h-5 w-5">
             <motion.path
               d="M5 12.5 L10 17 L19 7"
-              fill="none" stroke="#00D4FF" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"
+              fill="none" stroke="#0EA5E9" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"
               initial={{ pathLength: still ? 1 : 0 }}
               animate={still ? { pathLength: 1 } : { pathLength: [0, 0, 1, 1, 0] }}
               transition={{ ...loop, times: [0, 0.52, 0.64, 0.92, 1] }}

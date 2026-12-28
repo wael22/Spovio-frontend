@@ -20,7 +20,7 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         display: ['Orbitron', 'Inter', 'sans-serif'],
-        sport: ['Archivo', 'Inter', 'system-ui', 'sans-serif'],
+        sport: ['Orbitron', 'Inter', 'system-ui', 'sans-serif'],
       },
       colors: {
         // Pages publiques : le bleu nuit et le cyan du site
@@ -32,7 +32,7 @@ export default {
         },
         ink: "hsl(var(--ink) / <alpha-value>)",
         deep: "hsl(222 47% 6%)",
-        "cyan-spovio": "#00D4FF",
+        "cyan-spovio": "#0EA5E9",
         "cyan-ink": "rgb(var(--cyan-ink) / <alpha-value>)",
         ms: {
           bg: "hsl(var(--ms-bg) / <alpha-value>)",
