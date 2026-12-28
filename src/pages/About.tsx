@@ -1,238 +1,125 @@
-﻿import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import {
-  Globe,
-  Rocket,
-  ArrowRight,
-} from "lucide-react";
-import { Layout } from "@/components/layout/Layout";
-import { Button } from "@/components/ui/button";
-import { ValuesList } from "@/components/shared/ValuesList";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { motion } from "framer-motion";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { prefersMotion } from "@/components/home/motion";
+import { SplitInterlude } from "@/components/how/SplitInterlude";
+import "@/components/how/howText";
+import "@/components/how/how.css";
+
+const VALUES = ["innovation", "accessibility", "performance", "passion", "community"];
+const YEARS = ["2025", "2026", "2027", "2028"];
+const NOW = "2026";
+// retire les émojis et les marqueurs de début de ligne des étapes du parcours
+const clean = (s: string) => s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").trim();
+
+const rise = (i = 0) =>
+  prefersMotion()
+    ? { initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { duration: 0.5, delay: i * 0.08 } }
+    : {};
 
 const AboutPage = () => {
   const { t } = useTranslation();
-
-  const timelineYears = ["2025", "2026", "2027", "2028"];
+  const words = t("aboutPage.hero.words", { returnObjects: true }) as string[];
+  const storyTitle = t("aboutPage.story.title", { returnObjects: true }) as string[];
+  const tlTitle = t("aboutPage.timeline.title", { returnObjects: true }) as string[];
+  // étapes du parcours, nettoyées ; l'application mobile passe de 2026 à 2027
+  const rawItems = (y: string) => {
+    const raw = t(`pages.about.timeline.${y}.items`, { returnObjects: true });
+    return (Array.isArray(raw) ? (raw as string[]) : []).map(clean).filter((x) => x && !/^(accompli|achieved)$/i.test(x));
+  };
+  const isApp = (x: string) => /ios/i.test(x) && /android/i.test(x);
+  const itemsOf = (y: string) => {
+    if (y === "2026") return rawItems(y).filter((x) => !isApp(x));
+    if (y === "2027") return [...rawItems("2026").filter(isApp), ...rawItems(y)];
+    return rawItems(y);
+  };
 
   return (
-    <Layout>
-      {/* Hero Section */}
-      <section className="py-32 relative overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <motion.div
-            animate={{ opacity: [0.2, 0.4, 0.2] }}
-            transition={{ duration: 10, repeat: Infinity }}
-            className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[150px]"
-          />
-          <motion.div
-            animate={{ opacity: [0.15, 0.3, 0.15] }}
-            transition={{ duration: 12, repeat: Infinity }}
-            className="absolute bottom-1/4 left-1/4 w-[400px] h-[400px] bg-accent/10 rounded-full blur-[120px]"
-          />
-        </div>
+    <div className="font-public min-h-screen bg-night">
+      <Navbar />
+      <main>
+        {/* En-tête : « À propos / de Spovio », la raquette, la balle, puis la mission */}
+        <SplitInterlude as="header" left={words[0]} right={words[1]}>
+          <p className="text-xs md:text-sm font-semibold uppercase tracking-[0.2em] text-white/80">{t("pages.about.mission.title")}</p>
+          <p className="mt-3 font-sport font-semibold tracking-[-0.03em] text-[clamp(1.25rem,min(3vw,4.2vh),2.4rem)] leading-tight">
+            {t("pages.about.mission.description")}
+          </p>
+        </SplitInterlude>
 
-        <div className="container mx-auto px-4 lg:px-8 relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-3xl mx-auto text-center"
-          >
-            <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
-              {t('pages.about.title')} <span className="text-gradient">Spovio</span>
-            </h1>
-            <p className="text-xl text-muted-foreground">
-              {t('pages.about.mission.description')}
-            </p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Vision Section */}
-      <section className="py-24 bg-card/30">
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-            >
-              <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">
-                {t('pages.about.hero.title')} <span className="text-gradient">{t('pages.about.hero.titleHighlight')}</span>
+        {/* Histoire + valeurs */}
+        <section className="bg-night text-ink py-16 md:py-24">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20">
+            <div>
+              <h2 className="home-h2">
+                <span>{storyTitle[0]}</span>
+                <span className="text-cyan-ink">{storyTitle[1]}</span>
               </h2>
-              <p className="text-lg text-muted-foreground mb-6">
-                {t('pages.about.hero.description')}
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="relative"
-            >
-              {/* Abstract Globe Visualization */}
-              <div className="aspect-square max-w-md mx-auto relative">
-                <div className="absolute inset-0 rounded-full border border-primary/20 animate-[spin_30s_linear_infinite]" />
-                <div className="absolute inset-8 rounded-full border border-primary/30 animate-[spin_25s_linear_infinite_reverse]" />
-                <div className="absolute inset-16 rounded-full border border-primary/40 animate-[spin_20s_linear_infinite]" />
-                <div className="absolute inset-24 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                  <Globe className="w-16 h-16 text-primary" />
-                </div>
-
-                {/* Region Markers */}
-                <motion.div
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="absolute top-1/4 right-1/4 w-3 h-3 bg-primary rounded-full"
-                />
-                <motion.div
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ duration: 2, repeat: Infinity, delay: 0.5 }}
-                  className="absolute bottom-1/3 left-1/4 w-3 h-3 bg-accent rounded-full"
-                />
-                <motion.div
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ duration: 2, repeat: Infinity, delay: 1 }}
-                  className="absolute top-1/3 left-1/3 w-3 h-3 bg-primary rounded-full"
-                />
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Values Section */}
-      <section className="py-24">
-        <div className="container mx-auto px-4 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center max-w-3xl mx-auto mb-16"
-          >
-            <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">
-              {t('pages.about.values.title')}
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              {t('pages.about.values.subtitle')}
-            </p>
-          </motion.div>
-
-
-          <div className="mb-16">
-            <ValuesList />
-          </div>
-
-        </div>
-      </section>
-
-      {/* Timeline */}
-      <section className="py-24 bg-card/30">
-        <div className="container mx-auto px-4 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center max-w-3xl mx-auto mb-16"
-          >
-            <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">
-              {t('pages.about.timeline.title')}
-            </h2>
-          </motion.div>
-
-          <div className="max-w-3xl mx-auto">
-            <div className="relative">
-              {/* Timeline Line */}
-              <div className="absolute left-4 md:left-1/2 top-0 bottom-0 w-px bg-border" />
-
-              {timelineYears.map((year, index) => {
-                const title = t(`pages.about.timeline.${year}.title`);
-                // Use type assertion to tell TypeScript this is an array of strings
-                const items = t(`pages.about.timeline.${year}.items`, { returnObjects: true }) as string[];
-
-                return (
-                  <motion.div
-                    key={year}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.5, delay: index * 0.1 }}
-                    className={`relative flex items-center gap-8 pb-12 ${index % 2 === 0 ? "md:flex-row-reverse" : ""
-                      }`}
-                  >
-                    {/* Dot */}
-                    <div className="absolute left-4 md:left-1/2 w-3 h-3 -ml-1.5 rounded-full bg-primary" />
-
-                    {/* Content */}
-                    <div
-                      className={`ml-12 md:ml-0 md:w-[calc(50%-2rem)] ${index % 2 === 0 ? "md:text-right" : ""
-                        }`}
-                    >
-                      <div className="font-display text-primary font-bold mb-1">
-                        {year}
-                      </div>
-                      <h3 className="font-display text-xl font-semibold mb-2">
-                        {title}
-                      </h3>
-                      <div className="text-muted-foreground w-full">
-                        {Array.isArray(items) ? (
-                          <ul className={`space-y-1 ${index % 2 === 0 ? "md:mr-0 inline-block text-left" : ""}`}>
-                            {items.map((item, idx) => (
-                              <li key={idx} className="flex items-start gap-2">
-                                <span>{item}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p>{typeof items === 'string' ? items : "..."}</p>
-                        )}
-                      </div>
-                    </div>
+              <p className="mt-6 max-w-[32rem] text-lg leading-relaxed text-night-soft">{t("pages.about.hero.description")}</p>
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-night-soft">{t("aboutPage.story.values")}</h3>
+              <dl className="mt-4 border-t border-night-line">
+                {VALUES.map((v, i) => (
+                  <motion.div key={v} {...rise(i)} className="grid gap-1 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-8 py-5 border-b border-night-line">
+                    <dt className="font-sport font-semibold tracking-[-0.02em] text-2xl leading-tight">
+                      <span className="text-cyan-ink mr-3 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                      {t(`pages.about.values.items.${v}.title`)}
+                    </dt>
+                    <dd className="text-lg leading-relaxed text-night-soft">{t(`pages.about.values.items.${v}.description`)}</dd>
                   </motion.div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        {/* Parcours : 4 années côte à côte */}
+        <section className="bg-night text-ink py-16 md:py-24">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-10">
+            <h2 className="home-h2">
+              <span>{tlTitle[0]}</span>
+              <span className="text-cyan-ink">{tlTitle[1]}</span>
+            </h2>
+            <ol className="mt-12 grid gap-10 md:grid-cols-4 md:gap-0">
+              {YEARS.map((y, i) => {
+                const items = itemsOf(y);
+                const past = y < NOW, now = y === NOW;
+                return (
+                  <motion.li key={y} {...rise(i)} className="relative pl-8 md:pl-0 md:pr-8 md:pt-10 border-l-2 md:border-l-0 md:border-t-2 border-night-line">
+                    <span className={`absolute -left-[9px] top-1 md:left-0 md:-top-[9px] w-4 h-4 rounded-full ${past || now ? "bg-cyan-spovio" : "bg-night-line"} ${now ? "ring-4 ring-cyan-spovio/30" : ""}`} />
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-sport font-semibold tracking-[-0.04em] text-5xl text-cyan-ink tabular-nums">{y}</span>
+                      {(past || now) && <span className="text-sm font-semibold text-night-soft">{past ? t("aboutPage.timeline.done") : t("aboutPage.timeline.now")}</span>}
+                    </div>
+                    <h3 className="mt-3 font-sport font-semibold tracking-[-0.02em] text-2xl">{t(`pages.about.timeline.${y}.title`)}</h3>
+                    <ul className="mt-3 space-y-1.5 text-night-soft">
+                      {items.map((it) => <li key={it}>{it}</li>)}
+                    </ul>
+                  </motion.li>
                 );
               })}
+            </ol>
+          </div>
+        </section>
+
+        {/* Appel à l'action */}
+        <section className="bg-cyan-spovio text-deep py-16 md:py-20">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-10 grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end">
+            <h2 className="home-h2 !text-deep">{t("pages.about.cta.title")}</h2>
+            <div>
+              <p className="text-lg md:text-xl leading-relaxed">{t("pages.about.cta.description")}</p>
+              <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
+                <Link to="/auth?mode=signup" className="home-btn bg-deep text-white hover:bg-white hover:text-deep">{t("nav.signup")}</Link>
+                <Link to="/contact" className="py-3 text-lg font-semibold underline underline-offset-8 decoration-2 hover:decoration-white">{t("aboutPage.cta.contact")}</Link>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-24">
-        <div className="container mx-auto px-4 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="max-w-3xl mx-auto text-center"
-          >
-            <Rocket className="w-12 h-12 text-primary mx-auto mb-6" />
-            <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">
-              {t('pages.about.cta.title')} <span className="text-gradient"></span>
-            </h2>
-            <p className="text-lg text-muted-foreground mb-8">
-              {t('pages.about.cta.description')}
-            </p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Link to="/auth?mode=signup">
-                <Button variant="hero" size="xl" className="group">
-                  {t('nav.signup')}
-                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-                </Button>
-              </Link>
-              <Link to="/contact">
-                <Button variant="neonOutline" size="xl">
-                  {t('nav.contact')}
-                </Button>
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-    </Layout>
+        </section>
+      </main>
+      <Footer />
+    </div>
   );
 };
 

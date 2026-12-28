@@ -1,172 +1,105 @@
-﻿import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
-import { Layout } from "@/components/layout/Layout";
-import { Button } from "@/components/ui/button";
-import { HOW_IT_WORKS_STEPS } from "@/lib/constants";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { prefersMotion } from "@/components/home/motion";
+import { CourtShot } from "@/components/how/CourtShot";
+import { HowSteps } from "@/components/how/HowSteps";
+import "@/components/how/howText";
+import "@/components/how/how.css";
+
+const STATS = [
+  { value: "<10s", key: "custom1" },
+  { value: "1080p", key: "custom2" },
+  { value: "∞", key: "custom3" },
+  { value: "1-Clic", key: "custom4" },
+];
 
 const HowItWorksPage = () => {
   const { t } = useTranslation();
+  const [playing, setPlaying] = useState(prefersMotion);
+  const title = t("howPage.hero.title", { returnObjects: true }) as string[];
 
   return (
-    <Layout>
-      {/* Hero Section */}
-      <section className="py-32 relative overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <motion.div
-            animate={{
-              opacity: [0.3, 0.5, 0.3],
-            }}
-            transition={{ duration: 8, repeat: Infinity }}
-            className="absolute top-1/3 left-1/4 w-96 h-96 bg-primary/20 rounded-full blur-[150px]"
-          />
-        </div>
-
-        <div className="container mx-auto px-4 lg:px-8 relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-3xl mx-auto text-center"
-          >
-            <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
-              {t('pages.howItWorks.title')} <span className="text-gradient">Spovio</span>
-            </h1>
-            <p className="text-xl text-muted-foreground">
-              {t('pages.howItWorks.subtitle')}
-            </p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Steps Section */}
-      <section className="pb-24">
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="max-w-4xl mx-auto">
-            {HOW_IT_WORKS_STEPS.map((step, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, x: index % 2 === 0 ? -30 : 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="relative"
-              >
-                {/* Connector Line */}
-                {index < HOW_IT_WORKS_STEPS.length - 1 && (
-                  <div className="absolute left-8 top-24 bottom-0 w-px bg-gradient-to-b from-border to-transparent" />
-                )}
-
-                <div className="flex gap-8 pb-16">
-                  {/* Number & Icon */}
-                  <div className="relative flex-shrink-0">
-                    <div
-                      className={`w-16 h-16 rounded-2xl flex items-center justify-center ${step.color === "accent"
-                        ? "bg-accent/10 border border-accent/30"
-                        : "bg-primary/10 border border-primary/30"
-                        }`}
-                    >
-                      <step.icon
-                        className={`w-7 h-7 ${step.color === "accent"
-                          ? "text-accent"
-                          : "text-primary"
-                          }`}
-                      />
-                    </div>
-                    <div
-                      className={`absolute -top-2 -left-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${step.color === "accent"
-                        ? "bg-accent text-accent-foreground"
-                        : "bg-primary text-primary-foreground"
-                        }`}
-                    >
-                      {step.number}
-                    </div>
-                  </div>
-
-                  {/* Content */}
-                  <div className="flex-1 pt-2">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="font-display text-2xl font-bold">
-                        {t(`pages.howItWorks.steps.${step.key}.title`)}
-                      </h3>
-                      {step.badge && (
-                        <span className="px-2 py-0.5 rounded-full bg-accent/20 border border-accent/30 text-xs font-medium text-accent">
-                          {t(`pages.howItWorks.steps.${step.key}.badge`)}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-muted-foreground text-lg">
-                      {t(`pages.howItWorks.steps.${step.key}.description`)}
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Quick Stats */}
-      <section className="py-16 bg-card/30 border-y border-border">
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {[
-              { value: "<10s", label: t('landing.howItWorks.stats.custom1') },
-              { value: "1080p", label: t('landing.howItWorks.stats.custom2') },
-              { value: "∞", label: t('landing.howItWorks.stats.custom3') },
-              { value: "1-Clic", label: t('landing.howItWorks.stats.custom4') },
-            ].map((stat, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="text-center"
-              >
-                <div className="font-display text-3xl md:text-4xl font-bold text-gradient-cyan mb-2">
-                  {stat.value}
-                </div>
-                <div className="text-sm text-muted-foreground">{stat.label}</div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="py-24">
-        <div className="container mx-auto px-4 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="max-w-3xl mx-auto text-center"
-          >
-            <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">
-              {t('pages.howItWorks.hero.titleHighlight')} <span className="text-gradient"></span>
-            </h2>
-            <p className="text-lg text-muted-foreground mb-8">
-              {t('pages.howItWorks.hero.description')}
-            </p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <Link to="/auth?mode=signup">
-                <Button variant="hero" size="xl" className="group">
-                  {t('pages.howItWorks.hero.cta')}
-                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-                </Button>
-              </Link>
-              <Link to="/contact">
-                <Button variant="neonOutline" size="xl">
-                  {t('nav.contact')}
-                </Button>
-              </Link>
+    <div className="font-public min-h-screen bg-night">
+      <Navbar />
+      <main>
+        {/* En-tête : titre à gauche, terrain animé à droite */}
+        <section className="relative bg-night text-ink overflow-hidden">
+          <div className="absolute -top-40 right-0 w-[60rem] h-[60rem] rounded-full bg-cyan-spovio/10 blur-[160px] pointer-events-none" />
+          <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice">
+            <path className="how-court-line" d="M760 -40 L1500 860" stroke="hsl(var(--ink) / .07)" strokeWidth="14" fill="none" />
+            <path className="how-court-line" d="M1060 -40 L1500 480" stroke="hsl(var(--ink) / .05)" strokeWidth="8" fill="none" />
+          </svg>
+          <div className="relative mx-auto max-w-[1440px] px-5 sm:px-10 pt-28 pb-16 lg:pt-36 lg:pb-24 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
+            <div>
+              <h1 className="how-lines font-sport font-semibold text-[clamp(3.1rem,7vw,7rem)] leading-[0.95] tracking-[-0.055em]">
+                <span><span>{title[0]}</span></span>
+                <span><span className="text-cyan-ink">{title[1]}</span></span>
+              </h1>
+              <p className="mt-7 max-w-[34rem] text-lg md:text-xl leading-relaxed text-ink/90">{t("howPage.hero.subtitle")}</p>
+              <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
+                <Link to="/auth" className="home-btn bg-cyan-spovio text-deep hover:bg-ink hover:text-deep">{t("howPage.hero.signup")}</Link>
+                <a href="#steps" className="home-link py-3 text-lg font-semibold text-center">{t("howPage.hero.steps")}</a>
+              </div>
             </div>
-          </motion.div>
-        </div>
-      </section>
-    </Layout>
+
+            <div className="relative">
+              {/* le terrain est incliné comme vu depuis les tribunes */}
+              <div className="[perspective:1400px]">
+                <div style={{ transform: "rotateX(24deg) rotateZ(-3deg)", transformOrigin: "50% 60%" }} className="rounded-2xl overflow-hidden ring-1 ring-night-line bg-night-card shadow-[0_40px_120px_-30px_rgba(0,212,255,.35)]">
+                  <CourtShot playing={playing} label={t("howPage.hero.court")} />
+                </div>
+              </div>
+              <div className="absolute top-3 left-3 flex items-center gap-2 rounded-md bg-night/80 px-3 py-1.5 text-sm font-semibold backdrop-blur">
+                <span className={`w-2.5 h-2.5 rounded-full bg-[#FF3B3B] ${playing ? "animate-pulse" : ""}`} />
+                REC
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlaying((p) => !p)}
+                className="home-link absolute -bottom-10 right-0 min-h-[44px] text-sm"
+              >
+                {playing ? t("howPage.hero.pause") : t("howPage.hero.play")}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <HowSteps />
+
+        {/* Chiffres */}
+        <section className="bg-night text-ink py-16 md:py-20">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-10">
+            <h2 className="sr-only">{t("howPage.stats.title")}</h2>
+            <dl className="grid grid-cols-2 lg:grid-cols-4 border-t border-night-line">
+              {STATS.map((s, i) => (
+                <div key={s.key} className={`flex flex-col-reverse justify-end py-8 lg:py-10 ${i % 2 ? "pl-6" : "pr-6"} lg:px-8 lg:first:pl-0 border-b border-night-line lg:border-b-0 ${i ? "lg:border-l lg:border-night-line" : ""}`}>
+                  <dt className="mt-2 text-night-soft text-lg">{t(`landing.howItWorks.stats.${s.key}`)}</dt>
+                  <dd className="font-sport font-semibold tracking-[-0.04em] text-5xl md:text-6xl text-cyan-ink">{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {/* Appel à l'action */}
+        <section className="bg-cyan-spovio text-deep py-16 md:py-20">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-10 grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end">
+            <h2 className="home-h2 !text-deep">{t("howPage.cta.title")}</h2>
+            <div>
+              <p className="text-lg md:text-xl leading-relaxed">{t("howPage.cta.subtitle")}</p>
+              <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
+                <Link to="/auth" className="home-btn bg-deep text-white hover:bg-white hover:text-deep">{t("howPage.cta.signup")}</Link>
+                <Link to="/contact?type=club" className="py-3 text-lg font-semibold underline underline-offset-8 decoration-2 hover:decoration-white">{t("howPage.cta.club")}</Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </div>
   );
 };
 

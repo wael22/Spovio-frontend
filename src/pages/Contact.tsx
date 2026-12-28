@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   Mail,
@@ -9,13 +9,19 @@ import {
   User,
   MessageSquare,
 } from "lucide-react";
-import { Layout } from "@/components/layout/Layout";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/api";
 import { useTranslation } from "react-i18next";
+import "@/components/how/how.css";
+
+// Apparence des champs (mêmes couleurs que les pages publiques, clair / sombre)
+const FIELD = "h-12 rounded-md bg-night-card border-night-line text-ink text-base placeholder:text-night-soft/70 focus-visible:ring-2 focus-visible:ring-cyan-spovio focus-visible:ring-offset-0 focus-visible:border-cyan-spovio";
+const LABEL = "block text-sm font-semibold text-night-soft mb-2";
 
 const ContactPage = () => {
   const { t } = useTranslation();
@@ -80,248 +86,184 @@ const ContactPage = () => {
     }
   };
 
-  return (
-    <Layout>
-      {/* Hero Section */}
-      <section className="py-32 relative overflow-hidden">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <motion.div
-            animate={{ opacity: [0.2, 0.4, 0.2] }}
-            transition={{ duration: 8, repeat: Infinity }}
-            className="absolute top-1/3 left-1/3 w-96 h-96 bg-primary/15 rounded-full blur-[150px]"
-          />
-        </div>
+  const typeButton = (type: "player" | "club", Icon: typeof User, label: string) => {
+    const on = formData.type === type;
+    return (
+      <button
+        type="button"
+        onClick={() => setFormData({ ...formData, type })}
+        aria-pressed={on}
+        className={`h-14 rounded-md border-2 px-4 flex items-center gap-3 text-left font-semibold transition-colors ${on ? "border-cyan-spovio bg-cyan-spovio/10 text-ink" : "border-night-line text-night-soft hover:text-ink hover:border-night-soft"}`}
+      >
+        <Icon className={`w-5 h-5 ${on ? "text-cyan-ink" : ""}`} />
+        {label}
+      </button>
+    );
+  };
 
-        <div className="container mx-auto px-4 lg:px-8 relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-3xl mx-auto text-center"
-          >
-            <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
-              {t('pages.contact.title')} <span className="text-gradient"></span>
+  return (
+    <div className="font-public min-h-screen bg-night text-ink">
+      <Navbar />
+      <main>
+        {/* En-tête */}
+        <section className="relative overflow-hidden">
+          <div className="absolute -top-40 right-0 w-[50rem] h-[50rem] rounded-full bg-cyan-spovio/10 blur-[160px] pointer-events-none" />
+          <div className="relative mx-auto max-w-[1440px] px-5 sm:px-10 pt-28 pb-10 lg:pt-36 lg:pb-14">
+            <h1 className="how-lines font-sport font-semibold text-[clamp(3.1rem,7vw,7rem)] leading-[0.95] tracking-[-0.055em]">
+              <span><span>{t('pages.contact.title')}<span className="text-cyan-ink">.</span></span></span>
             </h1>
-            <p className="text-xl text-muted-foreground">
+            <p className="mt-7 max-w-[36rem] text-lg md:text-xl leading-relaxed text-night-soft">
               {t('pages.contact.subtitle')}
             </p>
-          </motion.div>
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* Contact Section */}
-      <section className="pb-24">
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-12 max-w-6xl mx-auto">
-            {/* Contact Form */}
+        {/* Formulaire + coordonnées */}
+        <section className="pb-16 md:pb-24">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-10 grid gap-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-20">
             <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
+              transition={{ duration: 0.5 }}
+              className="border-t border-night-line pt-8"
             >
-              <div className="p-8 rounded-2xl bg-card border border-border">
-                <h2 className="font-display text-2xl font-bold mb-6">
-                  {t('pages.contact.form.title')}
-                </h2>
+              <h2 className="font-sport font-semibold tracking-[-0.03em] text-3xl">
+                {t('pages.contact.form.title')}
+              </h2>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  {/* Type Selection */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setFormData({ ...formData, type: "player" })
-                      }
-                      className={`p-4 rounded-xl border transition-all flex items-center gap-3 ${formData.type === "player"
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:border-muted-foreground"
-                        }`}
-                    >
-                      <User
-                        className={`w-5 h-5 ${formData.type === "player"
-                          ? "text-primary"
-                          : "text-muted-foreground"
-                          }`}
-                      />
-                      <span
-                        className={
-                          formData.type === "player"
-                            ? "text-foreground"
-                            : "text-muted-foreground"
-                        }
-                      >
-                        {t('pages.contact.form.type.player')}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, type: "club" })}
-                      className={`p-4 rounded-xl border transition-all flex items-center gap-3 ${formData.type === "club"
-                        ? "border-primary bg-primary/10"
-                        : "border-border hover:border-muted-foreground"
-                        }`}
-                    >
-                      <Building2
-                        className={`w-5 h-5 ${formData.type === "club"
-                          ? "text-primary"
-                          : "text-muted-foreground"
-                          }`}
-                      />
-                      <span
-                        className={
-                          formData.type === "club"
-                            ? "text-foreground"
-                            : "text-muted-foreground"
-                        }
-                      >
-                        {t('pages.contact.form.type.club')}
-                      </span>
-                    </button>
-                  </div>
+              <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+                {/* Joueur / Club */}
+                <div className="grid grid-cols-2 gap-4">
+                  {typeButton("player", User, t('pages.contact.form.type.player'))}
+                  {typeButton("club", Building2, t('pages.contact.form.type.club'))}
+                </div>
 
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium mb-2">
-                        {t('pages.contact.form.name')}
-                      </label>
-                      <Input
-                        placeholder={t('pages.contact.form.namePlaceholder')}
-                        value={formData.name}
-                        onChange={(e) =>
-                          setFormData({ ...formData, name: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-2">
-                        {t('pages.contact.form.email')}
-                      </label>
-                      <Input
-                        type="email"
-                        placeholder={t('pages.contact.form.emailPlaceholder')}
-                        value={formData.email}
-                        onChange={(e) =>
-                          setFormData({ ...formData, email: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {formData.type === "club" && (
-                    <div>
-                      <label className="block text-sm font-medium mb-2">
-                        {t('pages.contact.form.company')}
-                      </label>
-                      <Input
-                        placeholder={t('pages.contact.form.companyPlaceholder')}
-                        value={formData.company}
-                        onChange={(e) =>
-                          setFormData({ ...formData, company: e.target.value })
-                        }
-                      />
-                    </div>
-                  )}
-
+                <div className="grid md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium mb-2">
-                      {t('pages.contact.form.message')}
-                    </label>
-                    <Textarea
-                      placeholder={t('pages.contact.form.messagePlaceholder')}
-                      rows={5}
-                      value={formData.message}
-                      onChange={(e) =>
-                        setFormData({ ...formData, message: e.target.value })
-                      }
+                    <label className={LABEL}>{t('pages.contact.form.name')}</label>
+                    <Input
+                      placeholder={t('pages.contact.form.namePlaceholder')}
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      className={FIELD}
                       required
                     />
                   </div>
+                  <div>
+                    <label className={LABEL}>{t('pages.contact.form.email')}</label>
+                    <Input
+                      type="email"
+                      placeholder={t('pages.contact.form.emailPlaceholder')}
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      className={FIELD}
+                      required
+                    />
+                  </div>
+                </div>
 
-                  <Button
-                    type="submit"
-                    variant="hero"
-                    size="lg"
-                    className="w-full"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? (
-                      t('pages.contact.form.sending')
-                    ) : (
-                      <>
-                        {t('pages.contact.form.submit')}
-                        <Send className="w-4 h-4" />
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </div>
+                {formData.type === "club" && (
+                  <div>
+                    <label className={LABEL}>{t('pages.contact.form.company')}</label>
+                    <Input
+                      placeholder={t('pages.contact.form.companyPlaceholder')}
+                      value={formData.company}
+                      onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                      className={FIELD}
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className={LABEL}>{t('pages.contact.form.message')}</label>
+                  <Textarea
+                    placeholder={t('pages.contact.form.messagePlaceholder')}
+                    rows={6}
+                    value={formData.message}
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    className={`${FIELD} h-auto min-h-[10rem] py-3`}
+                    required
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  className="home-btn w-full sm:w-auto !h-auto !text-lg gap-2 bg-cyan-spovio text-deep hover:bg-ink hover:text-night disabled:opacity-60"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    t('pages.contact.form.sending')
+                  ) : (
+                    <>
+                      {t('pages.contact.form.submit')}
+                      <Send className="w-5 h-5" />
+                    </>
+                  )}
+                </Button>
+              </form>
             </motion.div>
 
-            {/* Contact Info */}
+            {/* Coordonnées */}
             <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="space-y-8"
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="space-y-12"
             >
-              <div>
-                <h2 className="font-display text-2xl font-bold mb-6">
+              <div className="border-t border-night-line pt-8">
+                <h2 className="font-sport font-semibold tracking-[-0.03em] text-3xl">
                   {t('pages.contact.info.title')}
                 </h2>
-                <div className="space-y-4">
+                <ul className="mt-6 border-t border-night-line">
                   {contactInfo.map((info, index) => (
-                    <a
-                      key={index}
-                      href={info.href}
-                      className="flex items-center gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/30 transition-all group"
-                    >
-                      <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                        <info.icon className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <div className="text-sm text-muted-foreground">
-                          {info.label}
-                        </div>
-                        <div className="font-medium">{info.value}</div>
-                      </div>
-                    </a>
+                    <li key={index} className="border-b border-night-line">
+                      <a href={info.href} className="group flex items-center gap-5 py-5">
+                        <span className="w-12 h-12 rounded-xl border-2 border-night-line flex items-center justify-center text-cyan-ink transition-colors group-hover:border-cyan-spovio">
+                          <info.icon className="w-5 h-5" />
+                        </span>
+                        <span>
+                          <span className="block text-sm text-night-soft">{info.label}</span>
+                          <span className="block font-sport font-semibold text-xl tracking-[-0.01em] group-hover:text-cyan-ink transition-colors">{info.value}</span>
+                        </span>
+                      </a>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
 
-              {/* Demo Request */}
-              <div className="p-6 rounded-2xl bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20">
-                <MessageSquare className="w-10 h-10 text-primary mb-4" />
-                <h3 className="font-display text-xl font-bold mb-2">
+              {/* Démo */}
+              <div className="dark rounded-2xl bg-night-card ring-1 ring-night-line p-7 md:p-8 text-ink relative overflow-hidden">
+                <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-cyan-spovio/15 blur-3xl pointer-events-none" />
+                <MessageSquare className="relative w-9 h-9 text-cyan-ink" />
+                <h3 className="relative mt-5 font-sport font-semibold tracking-[-0.02em] text-2xl">
                   {t('pages.contact.info.demo.title')}
                 </h3>
-                <p className="text-muted-foreground mb-4">
+                <p className="relative mt-3 text-night-soft">
                   {t('pages.contact.info.demo.description')}
                 </p>
-                <Button variant="hero">
+                <Button className="relative mt-6 home-btn !min-h-[48px] !h-auto !text-base gap-2 bg-cyan-spovio text-deep hover:bg-white">
                   {t('pages.contact.info.demo.cta')}
                   <Send className="w-4 h-4" />
                 </Button>
               </div>
 
-              {/* FAQ Link */}
-              <div className="p-6 rounded-2xl bg-card border border-border">
-                <h3 className="font-display text-lg font-bold mb-2">
+              {/* FAQ */}
+              <div className="border-t border-night-line pt-6">
+                <h3 className="font-sport font-semibold tracking-[-0.02em] text-xl">
                   {t('pages.contact.info.faq.title')}
                 </h3>
-                <p className="text-muted-foreground text-sm">
+                <p className="mt-2 text-night-soft">
                   {t('pages.contact.info.faq.description')}
                 </p>
               </div>
             </motion.div>
           </div>
-        </div>
-      </section>
-    </Layout>
+        </section>
+      </main>
+      <Footer />
+    </div>
   );
 };
 

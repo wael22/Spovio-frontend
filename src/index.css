@@ -1,6 +1,44 @@
 /* MySmash - Futuristic Sports Tech Design System */
 /* Google Fonts are loaded non-blocking via <link> tags in index.html */
 
+@font-face {
+  font-family: 'Archivo';
+  src: url('./assets/fonts/archivo-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  src: url('./assets/fonts/manrope-latin.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* Pages publiques : Manrope pour le texte (les titres restent en Archivo, classe font-sport) */
+.font-public {
+  font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+}
+
+/* Pages publiques : couleurs claires ou sombres selon le thème (.light / .dark) */
+:root, .light {
+  --night: 210 40% 98%;
+  --night-card: 214 32% 93%;
+  --night-line: 214 20% 82%;
+  --night-soft: 215 19% 35%;
+  --ink: 222 47% 9%;
+  --cyan-ink: 0 121 154;
+}
+.dark {
+  --night: 222 47% 6%;
+  --night-card: 222 47% 9%;
+  --night-line: 222 28% 24%;
+  --night-soft: 215 25% 78%;
+  --ink: 0 0% 100%;
+  --cyan-ink: 0 212 255;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -154,18 +192,52 @@
   html {
     scroll-behavior: smooth;
     max-width: 100vw;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
     max-width: 100vw;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 }
 
 @layer components {
+  /* Page d'accueil */
+  .home-btn {
+    @apply inline-flex items-center justify-center min-h-[56px] px-7 rounded-md font-sport font-semibold text-lg text-center transition-colors;
+  }
+  .home-link {
+    @apply text-ink underline-offset-8 decoration-2 decoration-cyan-spovio hover:underline rounded-sm;
+  }
+  .home-btn:focus-visible,
+  .home-link:focus-visible {
+    outline: 2px solid hsl(var(--ink));
+    outline-offset: 4px;
+  }
+  .home-h2 {
+    @apply font-sport font-semibold text-ink;
+    font-size: clamp(2.4rem, 5vw, 4.5rem);
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+  .home-h2 > span,
+  .home-title > span {
+    display: block;
+  }
+  .home-title > span {
+    animation: home-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .home-title > span + span {
+    animation-delay: 0.12s;
+  }
+  @keyframes home-rise {
+    from { opacity: 0; transform: translateY(0.35em); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-title > span { animation: none; }
+  }
 
   /* Neon Glow Effects */
   .neon-glow-blue {

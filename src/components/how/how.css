@@ -1,0 +1,161 @@
+/* Animations des pages « Comment ça marche » et « Analyse du jeu » */
+
+/* Titre révélé ligne par ligne, chaque ligne sort de derrière un cache */
+.how-lines > span {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.how-lines > span > span {
+  display: block;
+  animation: how-line-up 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.how-lines > span:nth-child(2) > span { animation-delay: 0.12s; }
+@keyframes how-line-up {
+  from { transform: translateY(105%); }
+}
+
+/* Ligne de terrain en diagonale derrière l'en-tête, tracée au chargement */
+.how-court-line {
+  stroke-dasharray: 2000;
+  animation: how-draw 1.6s 0.2s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes how-draw {
+  from { stroke-dashoffset: 2000; }
+}
+
+/* Gros mots du passage entre les sections */
+.how-split-word {
+  font-family: Archivo, Inter, system-ui, sans-serif;
+  font-weight: 800;
+  font-stretch: 72%;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  line-height: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-lines > span > span,
+  .how-court-line { animation: none; }
+}
+
+/* Connexion / Inscription : la balle saute d'un onglet à l'autre */
+.how-tab-ball {
+  position: absolute;
+  top: -24px;
+  width: 18px;
+  height: 18px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.how-tab-ball.to-right { animation: how-tab-right 0.55s cubic-bezier(0.3, 0, 0.3, 1) both; }
+.how-tab-ball.to-left { animation: how-tab-left 0.55s cubic-bezier(0.3, 0, 0.3, 1) both; }
+@keyframes how-tab-right {
+  0% { left: 25%; transform: translate(-50%, 0) scale(1, 1); }
+  45% { transform: translate(-50%, -38px) scale(1, 1); }
+  85% { left: 75%; transform: translate(-50%, 0) scale(1.25, 0.75); }
+  100% { left: 75%; transform: translate(-50%, 0) scale(1, 1); }
+}
+@keyframes how-tab-left {
+  0% { left: 75%; transform: translate(-50%, 0) scale(1, 1); }
+  45% { transform: translate(-50%, -38px) scale(1, 1); }
+  85% { left: 25%; transform: translate(-50%, 0) scale(1.25, 0.75); }
+  100% { left: 25%; transform: translate(-50%, 0) scale(1, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .how-tab-ball.to-right, .how-tab-ball.to-left { animation: none; }
+}
+
+/* Boutons Connexion / Inscription : deux raquettes croisées et une balle */
+.how-btn { position: relative; overflow: hidden; }
+.how-rk { position: relative; display: inline-block; width: 46px; height: 36px; flex: none; }
+/* mode clair : au survol le bouton reste cyan (un peu plus soutenu) au lieu de passer au bleu nuit,
+   pour que les raquettes et la balle restent bien lisibles */
+.light .how-btn.home-btn:hover,
+.light .how-btn.home-btn:focus-visible {
+  background-color: #00C4EE;
+  color: hsl(222 47% 6%);
+  box-shadow: 0 12px 30px -12px rgba(0, 170, 210, 0.7);
+}
+.how-rk .rk { position: absolute; bottom: 0; width: 16px; height: 29px; transform-origin: 50% 92%; transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.how-rk .rk > svg { width: 100%; height: 100%; display: block; }
+.how-rk .rk-l { left: 18px; transform: rotate(-38deg); }
+.how-rk .rk-r { left: 12px; transform: rotate(38deg); }
+.how-rk .rk-ball { position: absolute; left: 19px; top: 0; width: 8px; height: 8px; transition: transform 0.35s; }
+
+/* survol (ou envoi en cours) : les raquettes s'écartent et se renvoient la balle */
+.how-btn:hover .how-rk .rk-l, .how-rk.rally .rk-l { animation: how-rk-l 0.42s ease-in-out infinite alternate; }
+.how-btn:hover .how-rk .rk-r, .how-rk.rally .rk-r { animation: how-rk-r 0.42s ease-in-out infinite alternate; }
+.how-btn:hover .how-rk .rk-ball, .how-rk.rally .rk-ball { animation: how-rk-ball 0.42s linear infinite alternate; }
+@keyframes how-rk-l {
+  0% { transform: translateX(-11px) rotate(-12deg); }   /* frappe */
+  100% { transform: translateX(-11px) rotate(-28deg); }
+}
+@keyframes how-rk-r {
+  0% { transform: translateX(11px) rotate(28deg); }
+  100% { transform: translateX(11px) rotate(12deg); }   /* frappe */
+}
+@keyframes how-rk-ball {
+  0% { transform: translate(-15px, 10px) rotate(0); }
+  50% { transform: translate(0, 1px) rotate(180deg); }
+  100% { transform: translate(15px, 10px) rotate(360deg); }
+}
+
+/* clic : grand coup de la raquette de droite, la balle part */
+.how-rk.shoot .rk-r { animation: how-rk-shoot 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both !important; }
+.how-rk.shoot .rk-l { animation: none !important; transform: translateX(-6px) rotate(-30deg); }
+.how-rk.shoot .rk-ball { animation: how-rk-fly 0.8s cubic-bezier(0.2, 0.7, 0.4, 1) both !important; }
+@keyframes how-rk-shoot {
+  0% { transform: translateX(6px) rotate(70deg); }
+  35% { transform: translateX(6px) rotate(-25deg); }
+  100% { transform: translateX(6px) rotate(20deg); }
+}
+@keyframes how-rk-fly {
+  0% { transform: translate(8px, 6px) scale(1); opacity: 1; }
+  20% { transform: translate(8px, 6px) scale(1.15, 0.85); opacity: 1; }
+  100% { transform: translate(120px, -40px) scale(0.7) rotate(540deg); opacity: 0; }
+}
+
+/* la vague du clic */
+.how-wave {
+  position: absolute; z-index: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px;
+  border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(circle, rgba(0,212,255,.55) 0%, rgba(0,212,255,.25) 45%, rgba(0,212,255,0) 70%);
+  box-shadow: 0 0 0 1.5px rgba(0,150,190,.45);
+  animation: how-wave 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+@keyframes how-wave {
+  from { transform: scale(0); opacity: 1; }
+  to { transform: scale(28); opacity: 0; }
+}
+/* le balayage de fin, et la traînée derrière la balle */
+.how-swipe {
+  position: absolute; z-index: 0; top: -20%; bottom: -20%; left: 0; width: 45%;
+  pointer-events: none;
+  background: linear-gradient(100deg, rgba(0,212,255,0) 0%, rgba(0,212,255,.3) 35%, rgba(0,212,255,.75) 50%, rgba(125,235,255,.9) 53%, rgba(0,212,255,.3) 68%, rgba(0,212,255,0) 100%);
+  transform: translateX(-120%) skewX(-18deg);
+  animation: how-swipe 0.65s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+@keyframes how-swipe {
+  to { transform: translateX(260%) skewX(-18deg); }
+}
+.how-rk.shoot .rk-ball::after {
+  content: ""; position: absolute; right: 60%; top: 25%; width: 34px; height: 50%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(211,228,56,0), rgba(211,228,56,.7));
+  transform-origin: right center;
+  animation: how-trail 0.8s ease-out both;
+}
+@keyframes how-trail {
+  0% { opacity: 0; transform: scaleX(0); }
+  20% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1.4); }
+}
+.how-btn > :not(.how-wave):not(.how-swipe) { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .how-btn:hover .how-rk .rk, .how-btn:hover .how-rk .rk-ball, .how-rk.rally .rk, .how-rk.rally .rk-ball,
+  .how-rk.shoot .rk, .how-rk.shoot .rk-ball, .how-wave, .how-swipe, .how-rk.shoot .rk-ball::after { animation: none !important; }
+  .how-swipe { display: none; }
+}
