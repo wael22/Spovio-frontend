@@ -1038,6 +1038,109 @@
       "cookies": "Cookies"
     }
   },
+  "home": {
+    "nav": {
+      "analysis": "Analyse du jeu",
+      "menu": "Menu",
+      "close": "Fermer"
+    },
+    "hero": {
+      "title": [
+        "Votre match",
+        "n'est pas fini."
+      ],
+      "subtitle": "Spovio filme vos parties de padel. Retrouvez chaque échange en vidéo, revoyez-le et partagez-le.",
+      "signup": "Créer un compte gratuit",
+      "how": "Voir comment ça marche",
+      "photo": "Joueuse de padel qui frappe la balle, de nuit",
+      "pause": "Arrêter l'animation",
+      "play": "Relancer l'animation"
+    },
+    "replay": {
+      "title": [
+        "Jouez d'abord.",
+        "Revivez après."
+      ],
+      "text": "Scannez le code du terrain, lancez l'enregistrement et pensez à votre jeu. Votre match vous attend ensuite, prêt à être revu.",
+      "photo": "Joueur de padel concentré, raquette en main, au crépuscule",
+      "soon": "Bientôt",
+      "available": "Disponible",
+      "products": [
+        {
+          "name": "MySmash",
+          "sport": "Padel et tennis",
+          "on": true
+        },
+        {
+          "name": "MyGoal",
+          "sport": "Football",
+          "on": false
+        },
+        {
+          "name": "MyDunk",
+          "sport": "Basketball",
+          "on": false
+        },
+        {
+          "name": "MyShot",
+          "sport": "Handball",
+          "on": false
+        }
+      ]
+    },
+    "steps": {
+      "title": [
+        "Trois gestes,",
+        "et c'est filmé."
+      ],
+      "items": [
+        {
+          "title": "Scannez",
+          "desc": "Chaque terrain équipé a son QR code. Scannez-le avec votre téléphone."
+        },
+        {
+          "title": "Jouez",
+          "desc": "Lancez l'enregistrement et posez votre téléphone. Les caméras du terrain filment le match."
+        },
+        {
+          "title": "Revoyez",
+          "desc": "Votre vidéo arrive dans votre compte. Regardez-la et partagez-la."
+        }
+      ]
+    },
+    "offer": {
+      "title": [
+        "Après le match,",
+        "tout est là."
+      ],
+      "items": [
+        {
+          "title": "Le match entier",
+          "desc": "Toute la partie en vidéo, à revoir quand vous voulez."
+        },
+        {
+          "title": "Vos meilleurs points",
+          "desc": "Coupez un échange et gardez-le en clip."
+        },
+        {
+          "title": "Le partage",
+          "desc": "Envoyez la vidéo à vos partenaires ou à votre entraîneur."
+        },
+        {
+          "title": "L'analyse du jeu",
+          "desc": "Statistiques et déplacements sur le terrain. Bientôt disponible."
+        }
+      ]
+    },
+    "clubs": {
+      "title": "Vous gérez un club ?",
+      "subtitle": "Nous installons les caméras, nous formons votre équipe et nous assurons le support.",
+      "cta": "Parler à notre équipe"
+    },
+    "footer": {
+      "description": "La vidéo de vos matchs, directement depuis le terrain."
+    }
+  },
   "tutorial": {
     "buttons": {
       "skip": "Passer",

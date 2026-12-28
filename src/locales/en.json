@@ -1032,6 +1032,109 @@
       "cookies": "Cookies"
     }
   },
+  "home": {
+    "nav": {
+      "analysis": "Game analysis",
+      "menu": "Menu",
+      "close": "Close"
+    },
+    "hero": {
+      "title": [
+        "Your match",
+        "isn't over."
+      ],
+      "subtitle": "Spovio films your padel games. Find every rally on video, watch it again and share it.",
+      "signup": "Create a free account",
+      "how": "See how it works",
+      "photo": "Padel player hitting the ball at night",
+      "pause": "Stop the animation",
+      "play": "Restart the animation"
+    },
+    "replay": {
+      "title": [
+        "Play first.",
+        "Relive it after."
+      ],
+      "text": "Scan the court code, start recording and focus on your game. Your match is waiting afterwards, ready to watch.",
+      "photo": "Focused padel player holding a racket at dusk",
+      "soon": "Coming soon",
+      "available": "Available",
+      "products": [
+        {
+          "name": "MySmash",
+          "sport": "Padel and tennis",
+          "on": true
+        },
+        {
+          "name": "MyGoal",
+          "sport": "Football",
+          "on": false
+        },
+        {
+          "name": "MyDunk",
+          "sport": "Basketball",
+          "on": false
+        },
+        {
+          "name": "MyShot",
+          "sport": "Handball",
+          "on": false
+        }
+      ]
+    },
+    "steps": {
+      "title": [
+        "Three moves,",
+        "and it's filmed."
+      ],
+      "items": [
+        {
+          "title": "Scan",
+          "desc": "Every equipped court has its own QR code. Scan it with your phone."
+        },
+        {
+          "title": "Play",
+          "desc": "Start recording and put your phone away. The court cameras film the match."
+        },
+        {
+          "title": "Watch",
+          "desc": "Your video arrives in your account. Watch it and share it."
+        }
+      ]
+    },
+    "offer": {
+      "title": [
+        "After the match,",
+        "it's all there."
+      ],
+      "items": [
+        {
+          "title": "The full match",
+          "desc": "The whole game on video, to watch whenever you like."
+        },
+        {
+          "title": "Your best points",
+          "desc": "Cut out a rally and keep it as a clip."
+        },
+        {
+          "title": "Sharing",
+          "desc": "Send the video to your partners or your coach."
+        },
+        {
+          "title": "Game analysis",
+          "desc": "Statistics and movement on court. Coming soon."
+        }
+      ]
+    },
+    "clubs": {
+      "title": "Do you run a club?",
+      "subtitle": "We install the cameras, train your team and provide support.",
+      "cta": "Talk to our team"
+    },
+    "footer": {
+      "description": "Video of your matches, straight from the court."
+    }
+  },
   "tutorial": {
     "buttons": {
       "skip": "Skip",

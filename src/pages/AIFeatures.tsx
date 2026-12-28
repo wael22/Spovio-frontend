@@ -1,166 +1,125 @@
-﻿import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import {
-  Brain,
-  Zap,
-  ArrowRight,
-} from "lucide-react";
-import { Layout } from "@/components/layout/Layout";
-import { Button } from "@/components/ui/button";
-import aiNetworkImage from "@/assets/ai-network.jpg";
-import { AI_FEATURES } from "@/lib/constants";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { motion } from "framer-motion";
+import { BarChart3, MapPin, Activity, Sparkles, Clock, TrendingUp } from "lucide-react";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { prefersMotion } from "@/components/home/motion";
+import { AnalysisShot, type Stats } from "@/components/how/AnalysisShot";
+import "@/components/how/howText";
+import "@/components/how/how.css";
+
+const ICONS = [BarChart3, MapPin, Activity, Sparkles, Clock, TrendingUp];
 
 const AIFeaturesPage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [playing, setPlaying] = useState(prefersMotion);
+  const [stats, setStats] = useState<Stats>({ distance: 0.38, top: 104, shots: 45 });
+  const title = t("aiPage.hero.title", { returnObjects: true }) as string[];
+  const fTitle = t("aiPage.features.title", { returnObjects: true }) as string[];
+  const items = t("aiPage.features.items", { returnObjects: true }) as { title: string; desc: string }[];
+  const num = (n: number, d = 0) => n.toLocaleString(i18n.language, { minimumFractionDigits: d, maximumFractionDigits: d });
 
   return (
-    <Layout>
-      {/* Hero Section */}
-      <section className="relative min-h-[70vh] flex items-center overflow-hidden">
-        <div className="absolute inset-0">
-          <img
-            src={aiNetworkImage}
-            alt="AI Neural Network"
-            className="w-full h-full object-cover opacity-20"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-background via-background/95 to-background" />
-        </div>
-
-        {/* Animated particles */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {[...Array(20)].map((_, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0 }}
-              animate={{
-                opacity: [0, 1, 0],
-                y: [-20, -100],
-                x: Math.random() * 20 - 10,
-              }}
-              transition={{
-                duration: 3 + Math.random() * 2,
-                repeat: Infinity,
-                delay: Math.random() * 5,
-              }}
-              className="absolute w-1 h-1 bg-accent rounded-full"
-              style={{
-                left: `${Math.random() * 100}%`,
-                top: `${50 + Math.random() * 50}%`,
-              }}
-            />
-          ))}
-        </div>
-
-        <div className="container mx-auto px-4 lg:px-8 relative z-10 py-20">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-3xl mx-auto text-center"
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-accent/30 bg-accent/10 mb-6">
-              <Brain className="w-4 h-4 text-accent" />
-              <span className="text-sm font-medium text-accent">
-                {t('pages.aiFeatures.hero.badge')}
-              </span>
+    <div className="font-public min-h-screen bg-night">
+      <Navbar />
+      <main>
+        {/* En-tête : titre à gauche, analyse animée à droite */}
+        <section className="relative bg-night text-ink overflow-hidden">
+          <div className="absolute -top-40 right-0 w-[60rem] h-[60rem] rounded-full bg-cyan-spovio/10 blur-[160px] pointer-events-none" />
+          <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice">
+            <path className="how-court-line" d="M760 -40 L1500 860" stroke="hsl(var(--ink) / .07)" strokeWidth="14" fill="none" />
+            <path className="how-court-line" d="M1060 -40 L1500 480" stroke="hsl(var(--ink) / .05)" strokeWidth="8" fill="none" />
+          </svg>
+          <div className="relative mx-auto max-w-[1440px] px-5 sm:px-10 pt-28 pb-20 lg:pt-36 lg:pb-28 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center">
+            <div>
+              <h1 className="how-lines font-sport font-semibold text-[clamp(3.1rem,7vw,7rem)] leading-[0.95] tracking-[-0.055em]">
+                <span><span>{title[0]}</span></span>
+                <span><span className="text-cyan-ink">{title[1]}</span></span>
+              </h1>
+              <p className="mt-7 max-w-[34rem] text-lg md:text-xl leading-relaxed text-ink/90">{t("aiPage.hero.subtitle")}</p>
+              <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
+                <Link to="/auth?mode=signup" className="home-btn bg-cyan-spovio text-deep hover:bg-ink hover:text-night">{t("aiPage.hero.cta")}</Link>
+                <a href="#features" className="home-link py-3 text-lg font-semibold text-center">{t("aiPage.hero.see")}</a>
+              </div>
             </div>
 
-            <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
-              {t('pages.aiFeatures.hero.title')}
-              <br />
-              <span className="text-gradient">{t('pages.aiFeatures.hero.titleHighlight')}</span>
-            </h1>
-
-            <p className="text-xl text-muted-foreground mb-8">
-              {t('pages.aiFeatures.hero.description')}
-            </p>
-
-            <Link to="/auth?mode=signup">
-              <Button variant="neon" size="xl" className="group">
-                {t('pages.aiFeatures.hero.cta')}
-                <Zap className="w-5 h-5" />
-              </Button>
-            </Link>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Features Grid */}
-      <section className="py-24 bg-card/30">
-        <div className="container mx-auto px-4 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center max-w-3xl mx-auto mb-16"
-          >
-            <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">
-              {t('pages.aiFeatures.title')} <span className="text-gradient"></span>
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              {t('pages.aiFeatures.subtitle')}
-            </p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {AI_FEATURES.map((feature, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                className="relative group"
-              >
-                <div className="p-6 rounded-2xl bg-card border border-border h-full backdrop-blur-sm hover:border-accent/30 transition-all">
-                  <div className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full bg-accent/20 border border-accent/30 text-[10px] font-medium text-accent">
-                    {t('pages.aiFeatures.comingSoonBadge')}
-                  </div>
-
-                  <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center mb-4 group-hover:bg-accent/20 transition-colors">
-                    <feature.icon className="w-6 h-6 text-accent" />
-                  </div>
-
-                  <h3 className="font-display text-xl font-semibold mb-3">
-                    {t(`pages.aiFeatures.features.${feature.key}.title`)}
-                  </h3>
-                  <p className="text-muted-foreground">
-                    {t(`pages.aiFeatures.features.${feature.key}.description`)}
-                  </p>
+            <div className="relative">
+              <div className="[perspective:1400px]">
+                <div style={{ transform: "rotateX(24deg) rotateZ(3deg)", transformOrigin: "50% 60%" }} className="rounded-2xl overflow-hidden ring-1 ring-night-line bg-[hsl(222_47%_9%)] shadow-[0_40px_120px_-30px_rgba(0,212,255,.35)]">
+                  <AnalysisShot playing={playing} label={t("aiPage.hero.court")} onStats={setStats} />
                 </div>
-              </motion.div>
-            ))}
+              </div>
+              {/* chiffres sous le terrain */}
+              <div className="mt-6 lg:mt-8 grid grid-cols-3 border-t border-night-line">
+                {[
+                  { v: `${num(stats.distance, 2)} km`, l: t("aiPage.hero.distance") },
+                  { v: `${stats.top} km/h`, l: t("aiPage.hero.top") },
+                  { v: num(stats.shots), l: t("aiPage.hero.shots") },
+                ].map((s, i) => (
+                  <div key={i} className={`pt-4 ${i ? "pl-4 border-l border-night-line" : "pr-4"}`}>
+                    <div className="font-sport font-semibold tracking-[-0.03em] text-2xl md:text-3xl text-cyan-ink tabular-nums">{s.v}</div>
+                    <div className="mt-1 text-sm text-night-soft">{s.l}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center justify-end text-sm text-night-soft">
+                <button type="button" onClick={() => setPlaying((p) => !p)} className="home-link min-h-[44px]">
+                  {playing ? t("aiPage.hero.pause") : t("aiPage.hero.play")}
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* CTA */}
-      <section className="py-24 bg-card/30">
-        <div className="container mx-auto px-4 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="max-w-3xl mx-auto text-center"
-          >
-            <h2 className="font-display text-3xl md:text-4xl font-bold mb-6">
-              {t('pages.aiFeatures.cta.title')}{" "}
-              <span className="text-gradient">{t('pages.aiFeatures.cta.titleHighlight')}</span>
+        {/* Les fonctionnalités à venir */}
+        <section id="features" className="bg-night text-ink py-16 md:py-24 scroll-mt-16">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-10">
+            <h2 className="home-h2">
+              <span>{fTitle[0]}</span>
+              <span className="text-cyan-ink">{fTitle[1]}</span>
             </h2>
-            <p className="text-lg text-muted-foreground mb-8">
-              {t('pages.aiFeatures.cta.description')}
-            </p>
-            <Link to="/auth?mode=signup">
-              <Button variant="hero" size="xl" className="group">
-                {t('pages.aiFeatures.cta.button')}
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </Button>
-            </Link>
-          </motion.div>
-        </div>
-      </section>
-    </Layout>
+            <ul className="mt-14 grid gap-px bg-night-line border border-night-line sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((f, i) => {
+                const Icon = ICONS[i] ?? Sparkles;
+                return (
+                  <motion.li
+                    key={f.title}
+                    initial={prefersMotion() ? { opacity: 0, y: 24 } : false}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-60px" }}
+                    transition={{ duration: 0.5, delay: (i % 3) * 0.08 }}
+                    className="group relative bg-night p-7 md:p-9 transition-colors hover:bg-night-card"
+                  >
+                    <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl border-2 border-night-line text-cyan-ink transition-colors group-hover:border-cyan-spovio">
+                      <Icon className="w-6 h-6" />
+                    </div>
+                    <h3 className="mt-6 font-sport font-semibold tracking-[-0.03em] text-2xl md:text-3xl">{f.title}</h3>
+                    <p className="mt-3 text-lg leading-relaxed text-night-soft">{f.desc}</p>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+
+        {/* Appel à l'action */}
+        <section className="bg-cyan-spovio text-deep py-16 md:py-20">
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-10 grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-end">
+            <h2 className="home-h2 !text-deep">{t("aiPage.cta.title")}</h2>
+            <div>
+              <p className="text-lg md:text-xl leading-relaxed">{t("aiPage.cta.subtitle")}</p>
+              <div className="mt-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
+                <Link to="/auth?mode=signup" className="home-btn bg-deep text-white hover:bg-white hover:text-deep">{t("aiPage.cta.signup")}</Link>
+                <Link to="/how-it-works" className="py-3 text-lg font-semibold underline underline-offset-8 decoration-2 hover:decoration-white">{t("aiPage.cta.how")}</Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </div>
   );
 };
 

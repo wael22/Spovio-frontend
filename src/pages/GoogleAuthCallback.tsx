@@ -36,6 +36,7 @@ const GoogleAuthCallback = () => {
                 if (response.data && response.data.token) {
                     // 1. Stocker le token et l'utilisateur explicitement
                     localStorage.setItem('token', response.data.token);
+                    try { localStorage.setItem('spovio_last_login_method', 'google'); } catch { /* stockage indisponible */ }
                     if (response.data.user) {
                         localStorage.setItem('user', JSON.stringify(response.data.user));
                     }
