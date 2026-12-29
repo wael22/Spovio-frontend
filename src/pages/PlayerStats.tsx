@@ -5,14 +5,15 @@ import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import {
-  BarChart3, Check, CheckCircle2, ChevronDown, Clock, Download, Loader2, MapPin, Search,
+  BarChart3, Check, FileCode2, FileText, CheckCircle2, ChevronDown, Clock, Download, Loader2, MapPin, Search,
   Sparkles, Target, TrendingDown, TrendingUp, UserCheck, Video, X,
 } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { aiMatchAnalyticsService, getVideoThumbnailUrl, PlayerMatchSummary } from "@/lib/api";
-import { exportElementToPdf } from "@/lib/exportStatsPdf";
+import { exportElementToHtml, exportElementToPdf } from "@/lib/exportStatsPdf";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import heroCourtImg from "@/assets/hero-padel-court.jpg";
 
 /**
@@ -137,17 +138,17 @@ export default function PlayerStats() {
   const series = chartData.filter((d) => d.value != null);
   const trend = series.length >= 2 ? (series[series.length - 1].value as number) - (series[0].value as number) : null;
 
-  const handleExport = async () => {
+  const handleExport = async (format: "pdf" | "html") => {
     if (!exportRef.current || !selected) return;
     setExporting(true);
     try {
-      await exportElementToPdf(exportRef.current, {
+      await (format === "pdf" ? exportElementToPdf : exportElementToHtml)(exportRef.current, {
         fileName: `spovio-stats-match-${selected.id}`,
         title: "Statistiques joueur",
         subtitle: `Match #${selected.id} · ${selected.title || ""} · ${fmtDate(selected.date)}`,
       });
     } catch {
-      toast.error("L'export PDF a échoué. Réessayez.");
+      toast.error("L'export a échoué. Réessayez.");
     } finally {
       setExporting(false);
     }
@@ -214,10 +215,23 @@ export default function PlayerStats() {
                     <Video size={13} className="shrink-0" />
                     <span className="truncate max-w-[220px]">#{selected.id} • {selected.title}</span>
                   </div>
-                  <Button size="sm" onClick={handleExport} disabled={exporting} className="h-8 px-3 rounded-xl gap-1.5 text-xs font-semibold shrink-0">
-                    {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                    {exporting ? t("components.playerStats.exporting", "Export…") : t("components.playerStats.exportPdf", "Export PDF")}
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" disabled={exporting} className="h-8 px-3 rounded-xl gap-1.5 text-xs font-semibold shrink-0">
+                        {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                        {exporting ? t("components.playerStats.exporting", "Export…") : t("components.playerStats.export", "Exporter")}
+                        <ChevronDown className="h-3 w-3 opacity-80" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-52">
+                      <DropdownMenuItem onClick={() => handleExport("pdf")}>
+                        <FileText className="h-4 w-4 mr-2" /> {t("components.playerStats.exportPdf", "PDF (à imprimer)")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleExport("html")}>
+                        <FileCode2 className="h-4 w-4 mr-2" /> {t("components.playerStats.exportHtml", "HTML (page web)")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
               <AnimatePresence>
@@ -390,7 +404,9 @@ export default function PlayerStats() {
               <div className="bg-card border border-border rounded-2xl sm:rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <h3 className="font-bold tracking-wide text-sm sm:text-base uppercase">
-                    {t("components.playerStats.progressionTitle", "Progression sur vos {{count}} derniers matchs", { count: matches.length })}
+                    {matches.length > 1
+                      ? t("components.playerStats.progressionTitle", "Progression sur vos {{count}} derniers matchs", { count: matches.length })
+                      : t("components.playerStats.progressionFirst", "Progression match après match")}
                   </h3>
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 [scrollbar-width:none]">
                     {METRICS.map((m) => (
@@ -416,7 +432,7 @@ export default function PlayerStats() {
                             formatter={(v: any) => [`${fmt(v)} ${metricCfg.unit}`, metricCfg.label]}
                             labelFormatter={(_l, p: any) => (p?.[0]?.payload ? `${p[0].payload.title || ""} · ${p[0].payload.date}` : "")}
                           />
-                          <Line type="monotone" dataKey="value" connectNulls stroke="#0EA5E9" strokeWidth={2} dot={{ fill: "#0EA5E9", r: 4 }} activeDot={{ r: 6 }} />
+                          <Line isAnimationActive={false} type="monotone" dataKey="value" connectNulls stroke="#0EA5E9" strokeWidth={2} dot={{ fill: "#0EA5E9", r: 4 }} activeDot={{ r: 6 }} />
                         </LineChart>
                       </ResponsiveContainer>
                     </div>
