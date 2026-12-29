@@ -1150,31 +1150,40 @@
     "steps": {
       "step0": {
         "title": "Bienvenue sur MySmash 👋",
-        "message": "Voici votre tableau de bord. Consultez vos statistiques et toutes vos vidéos enregistrées."
+        "message": "Voici votre tableau de bord : toutes vos vidéos de matchs enregistrées sont ici."
       },
       "step1": {
-        "message": "Suivez un club partenaire pour pouvoir lancer vos enregistrements. Retrouvez ici tous les clubs disponibles sur MySmash."
+        "title": "L'analyse IA de vos matchs 🤖",
+        "message": "Quand l'IA a analysé un match, sa carte affiche « IA Prête ». Cliquez sur « Configuration Joueurs & Profil » et indiquez votre place sur le terrain (J1 à J4).",
+        "secondaryMessage": "L'analyse s'ouvre aussitôt : frappes, déplacements, heatmap, services… Ensuite, le bouton devient « Voir l'analyse IA du match »."
       },
       "step2": {
+        "message": "Retrouvez vos statistiques sur tous vos matchs analysés : votre dernier match, vos objectifs pour le prochain et votre progression.",
+        "secondaryMessage": "Exportez-les en PDF ou en page web (HTML) pour les garder ou les partager."
+      },
+      "step3": {
+        "message": "Suivez un club partenaire pour pouvoir lancer vos enregistrements. Retrouvez ici tous les clubs disponibles sur MySmash."
+      },
+      "step4": {
         "message": "Tous vos meilleurs moments sont regroupés ici. Créez un clip en sélectionnant Début et Fin, prévisualisez, nommez-le puis appuyez sur Créer le clip.",
         "secondaryMessage": "Votre clip est prêt en quelques secondes ! Partagez-le sur TikTok, Instagram, Facebook ou téléchargez-le en MP4."
       },
-      "step3": {
+      "step5": {
         "message": "Une question ou un problème ? Contactez-nous ou proposez vos idées pour améliorer MySmash."
       },
-      "step4": {
-        "message": "Découvrez nos packs de crédits et choisissez le mode de paiement qui vous convient."
+      "step6": {
+        "message": "Découvrez nos packs de crédits et choisissez le mode de paiement qui vous convient. Les crédits servent aussi à lancer l'analyse IA d'un match."
       },
-      "step5": {
+      "step7": {
         "message": "Créez votre première vidéo en quelques secondes.",
         "secondaryMessage": "Sélectionnez votre club → choisissez votre terrain → scannez le QR code → appuyez sur Démarrer l'enregistrement."
       },
-      "step6": {
+      "step8": {
         "message": "Modifiez vos informations personnelles et changez votre mot de passe à tout moment."
       },
-      "step7": {
+      "step9": {
         "title": "🎉 Vous êtes prêt à jouer !",
-        "message": "Lancez votre premier enregistrement et analysez vos performances avec MySmash."
+        "message": "Lancez votre premier enregistrement, puis retrouvez l'analyse IA et les statistiques de vos matchs sur MySmash."
       }
     }
   }
