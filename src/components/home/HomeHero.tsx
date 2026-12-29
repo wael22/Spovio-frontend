@@ -16,7 +16,7 @@ const WIDE: Shot = {
     { t: 2.3, x: 560, y: -190, r: 120 },
   ],
 };
-// Téléphone : seule la partie droite de la photo est visible.
+// Téléphone : seule la partie droite de la photo est visible. Tablette : photo calée à droite (joueuse entière), elle couvre toute la largeur.
 const NARROW: Shot = {
   loop: 4,
   keys: [
@@ -42,7 +42,7 @@ export function HomeHero() {
   return (
     <section className="dark relative bg-night text-ink overflow-hidden flex flex-col lg:block lg:h-[100svh] lg:min-h-[640px] lg:max-h-[980px]">
       <div className="order-2 relative mt-2 h-[118vw] max-h-[620px] lg:mt-0 lg:absolute lg:inset-0 lg:h-auto lg:max-h-none overflow-hidden [container-type:size]">
-        <div className="absolute top-0 h-[max(100cqh,46.5cqw)] w-[max(100cqw,215cqh)] left-[calc(-0.505*max(100cqw,215cqh))] lg:left-auto lg:right-0">
+        <div className="absolute top-0 h-[max(100cqh,46.5cqw)] w-[max(100cqw,215cqh)] left-[calc(-0.505*max(100cqw,215cqh))] sm:left-auto sm:right-0">
           <PhotoShot src={photo} alt={t("home.hero.photo")} width={1557} height={724} shot={wide ? WIDE : NARROW} lights={LIGHTS} playing={playing} eager />
         </div>
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-night to-transparent" />
