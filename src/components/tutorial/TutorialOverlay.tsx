@@ -9,6 +9,7 @@ import { isProfileIncomplete } from '@/components/CompleteProfileGate';
 // Mapping des targetTab vers les routes React Router
 const TAB_ROUTES: Record<string, string> = {
     videos: '/dashboard',
+    stats: '/stats',
     clubs: '/clubs',
     clips: '/my-clips',
     support: '/support',

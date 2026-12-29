@@ -1144,31 +1144,40 @@
     "steps": {
       "step0": {
         "title": "Welcome to MySmash 👋",
-        "message": "Here is your dashboard. Check your statistics and all your recorded videos."
+        "message": "This is your dashboard: all your recorded match videos are here."
       },
       "step1": {
-        "message": "Follow a partner club to start recording. Find all available clubs on MySmash here."
+        "title": "AI analysis of your matches 🤖",
+        "message": "When the AI has analysed a match, its card shows “AI Ready”. Click “Players & Profile Setup” and pick your spot on the court (P1 to P4).",
+        "secondaryMessage": "The analysis opens right away: shots, movement, heatmap, serves… Then the button becomes “View AI match analysis”."
       },
       "step2": {
-        "message": "All your best moments are gathered here. Create a clip by selecting Start and End, preview, name it, and tap Create Clip.",
-        "secondaryMessage": "Your clip is ready in seconds! Share it on TikTok, Instagram, Facebook, or download it as MP4."
+        "message": "Find your statistics across all your analysed matches: your latest match, goals for the next one and your progress.",
+        "secondaryMessage": "Export them as a PDF or a web page (HTML) to keep or share them."
       },
       "step3": {
-        "message": "Have a question or problem? Contact us or suggest ideas to improve MySmash."
+        "message": "Follow a partner club to start your recordings. All clubs available on MySmash are listed here."
       },
       "step4": {
-        "message": "Discover our credit packs and choose the payment method that suits you."
+        "message": "All your best moments are gathered here. Create a clip by selecting Start and End, preview it, name it and tap Create clip.",
+        "secondaryMessage": "Your clip is ready in seconds! Share it on TikTok, Instagram, Facebook or download it as MP4."
       },
       "step5": {
-        "message": "Create your first video in seconds.",
-        "secondaryMessage": "Select your club → choose your court → scan the QR code → tap Start Recording."
+        "message": "A question or a problem? Contact us or suggest ideas to improve MySmash."
       },
       "step6": {
-        "message": "Edit your personal information and change your password at any time."
+        "message": "Discover our credit packs and choose the payment method that suits you. Credits are also used to start the AI analysis of a match."
       },
       "step7": {
-        "title": "🎉 You are ready to play!",
-        "message": "Start your first recording and analyze your performance with MySmash."
+        "message": "Create your first video in a few seconds.",
+        "secondaryMessage": "Select your club → choose your court → scan the QR code → tap Start recording."
+      },
+      "step8": {
+        "message": "Edit your personal details and change your password at any time."
+      },
+      "step9": {
+        "title": "🎉 You're ready to play!",
+        "message": "Start your first recording, then find the AI analysis and statistics of your matches on MySmash."
       }
     }
   }
