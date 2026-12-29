@@ -15,7 +15,8 @@
     "support": "Support",
     "settings": "Paramètres",
     "notifications": "Notifications",
-    "logout": "Déconnexion"
+    "logout": "Déconnexion",
+    "stats": "Statistiques"
   },
   "dashboard": {
     "welcome": "Bonjour, {{name}}",

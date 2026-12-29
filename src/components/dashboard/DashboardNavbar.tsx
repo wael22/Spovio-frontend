@@ -54,26 +54,28 @@ export function DashboardNavbar({ credits }: DashboardNavbarProps) {
             <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center neon-glow-blue">
               <Video className="h-5 w-5 text-white" />
             </div>
-            <span className="text-xl font-bold font-orbitron gradient-text hidden sm:block">
+            <span className="text-xl font-bold font-orbitron gradient-text hidden sm:block md:hidden lg:block">
               MySmash
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1">
+          <div className="hidden md:flex items-center gap-1 mx-3">
             {navLinks.map((link) => {
               const isActive = location.pathname === link.href;
               return (
                 <Link
                   key={link.href}
                   to={link.href}
-                  className={`flex items-center gap-2 px-3 xl:px-4 py-2 rounded-full text-sm whitespace-nowrap transition-all ${isActive
+                  title={link.label}
+                  aria-label={link.label}
+                  className={`flex items-center gap-2 px-2.5 xl:px-3 py-2 rounded-full text-sm whitespace-nowrap transition-all ${isActive
                     ? "bg-primary text-primary-foreground font-medium"
                     : "text-muted-foreground hover:text-foreground hover:bg-card/50"
                     }`}
                 >
-                  <link.icon className="h-4 w-4" />
-                  {link.label}
+                  <link.icon className="h-4 w-4 shrink-0" />
+                  <span className="hidden xl:inline">{link.label}</span>
                 </Link>
               );
             })}
