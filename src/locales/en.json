@@ -15,7 +15,8 @@
     "support": "Support",
     "settings": "Settings",
     "notifications": "Notifications",
-    "logout": "Logout"
+    "logout": "Logout",
+    "stats": "Statistics"
   },
   "dashboard": {
     "welcome": "Hello, {{name}}",
