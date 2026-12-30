@@ -40,8 +40,8 @@ export function SummaryTab({ player, analyticsData }: SummaryTabProps) {
         srvSubtitle: srvStat.subtitle || '',
         speedSubtitle: speedStat.subtitle || '',
         distSubtitle: distStat.subtitle || '',
-        coachStrengths: advice?.strengths ?? [],
-        coachImprovements: advice?.improvements ?? [],
+        coachStrengths: (advice?.strengths ?? []).filter((tip: string) => !/^Données insuffisantes/i.test(String(tip))) /* interface-30-12 */,
+        coachImprovements: (advice?.improvements ?? []).filter((tip: string) => !/^Données insuffisantes/i.test(String(tip))) /* interface-30-12 */,
         speedBarPct: `${Math.min(100, Math.round(speedNum * 100 / 150))}%`,
         distBarPct: `${Math.min(100, Math.round(distNum * 100))}%`,
       };
@@ -177,7 +177,7 @@ export function SummaryTab({ player, analyticsData }: SummaryTabProps) {
       {/* Progression — hidden when only one match (no data to show) */}
 
       {/* AI Coach Tips: fixed rules on uncertain values */}
-      {(
+      {(coachStrengths.length > 0 || coachImprovements.length > 0) && (
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -194,7 +194,7 @@ export function SummaryTab({ player, analyticsData }: SummaryTabProps) {
         <div className="p-6">
 
         <div className="space-y-4">
-          <div>
+          {coachStrengths.length > 0 && <div>
             <div className="flex items-center gap-2 mb-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
               <span className="font-semibold">Points forts :</span>
@@ -204,9 +204,9 @@ export function SummaryTab({ player, analyticsData }: SummaryTabProps) {
                 <li key={i}>• {tip}</li>
               ))}
             </ul>
-          </div>
+          </div>}
 
-          <div>
+          {coachImprovements.length > 0 && <div>
             <div className="flex items-center gap-2 mb-2">
               <Target className="w-4 h-4 text-cyan-300 shrink-0" />
               <span className="font-semibold">Axes d'amélioration :</span>
@@ -216,7 +216,7 @@ export function SummaryTab({ player, analyticsData }: SummaryTabProps) {
                 <li key={i}>• {tip}</li>
               ))}
             </ul>
-          </div>
+          </div>}
 
         </div>
         </div>

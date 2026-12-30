@@ -195,7 +195,7 @@ export function IntensityTab({ player, analyticsData }: IntensityTabProps) {
             <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
             <XAxis dataKey="time" style={{ fontSize: '12px' }} />
             <YAxis domain={['auto', 'auto']} style={{ fontSize: '12px' }} />
-            <Tooltip formatter={(value: number, name: string) => [`${value} m/s²`, name]} labelFormatter={(t) => `Tranche ${t}`} />
+            <Tooltip formatter={(value: number, name: string) => [`${value} m/s²`, name]} labelFormatter={(t) => `Tranche ${t}`} contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '12px', fontSize: '12px', color: 'hsl(var(--foreground))' }} labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }} cursor={{ stroke: 'hsl(var(--muted-foreground))', strokeOpacity: 0.4 }} /* interface-30-12 */ />
             <ReferenceLine y={0} stroke="#666" strokeDasharray="3 3" />
             <Line type="monotone" dataKey="acc" stroke="#00D98B" strokeWidth={2} name="Accélération max" />
             <Line type="monotone" dataKey="dec" stroke="#0066FF" strokeWidth={2} name="Décélération max" />
