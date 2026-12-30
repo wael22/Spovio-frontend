@@ -489,3 +489,17 @@
 
 /* Orbitron : espacement */
 .font-sport, .home-h2 { letter-spacing: -0.01em !important; }
+
+/* couleurs-bleu-30-12 : degrade bleu de la prod (bleu ciel -> cyan) au lieu du bleu plat */
+span.text-cyan-ink:not(:has(svg)) {
+  background-image: var(--gradient-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.bg-cyan-spovio {
+  background-image: var(--gradient-primary);
+}
+.bg-cyan-spovio[class*="hover:bg-"]:hover {
+  background-image: none;
+}
