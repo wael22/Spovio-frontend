@@ -157,16 +157,33 @@ export function VideoPlayerModal({
 
   // Multi-angle companion detection
   const currentMatchKey = getMatchKey(currentVideo);
-  const companionVideos =
-    currentMatchKey && allVideos?.length
-      ? allVideos
-          .filter((v) => getMatchKey(v) === currentMatchKey)
-          .sort((a, b) => ((a.part || 1) - (b.part || 1)) || ((a.camera_index || 1) - (b.camera_index || 1)))
-      : [];
+  const companionsRaw =
+    currentMatchKey && allVideos?.length ? allVideos.filter((v) => getMatchKey(v) === currentMatchKey) : [];
+  // terrain-angles-30-12 : terrain changé en cours de match (sans « part ») : les angles sont groupés par terrain, dans l'ordre du match
+  const courtFirst = new Map<string, number>();
+  companionsRaw.forEach((v: any) => {
+    const key = v.court_name || "";
+    const t0 = Date.parse(v.recorded_at || v.created_at || "") || 0;
+    if (!courtFirst.has(key) || t0 < (courtFirst.get(key) as number)) courtFirst.set(key, t0);
+  });
+  const courtRank = [...courtFirst.entries()].sort((x, y) => x[1] - y[1]).map(([k]) => k);
+  const companionVideos = [...companionsRaw].sort(
+    (a: any, b: any) =>
+      ((a.part || 1) - (b.part || 1)) ||
+      (courtRank.indexOf(a.court_name || "") - courtRank.indexOf(b.court_name || "")) ||
+      ((a.camera_index || 1) - (b.camera_index || 1))
+  );
   const isMultiAngle = companionVideos.length > 1;
   // match d'organisateur sur plusieurs terrains : « P1 · ARENA · Cam 1 » (comme chez l'organisateur)
   const multiPart = new Set(companionVideos.map((v: any) => v.part || 1)).size > 1;
-  const angleLabel = (v: any) => (multiPart ? `P${v.part || 1} · ${v.part_court || ""} · Cam ${v.camera_index || 1}` : `Angle ${v.camera_index || 1}`);
+  // deux vidéos pour la même caméra (terrain changé) : « ARENA · Angle 1 », « LION · Angle 1 »…
+  const sameCamTwice = !multiPart && new Set(companionVideos.map((v: any) => v.camera_index || 1)).size < companionVideos.length;
+  const angleLabel = (v: any) =>
+    multiPart
+      ? `P${v.part || 1} · ${v.part_court || ""} · Cam ${v.camera_index || 1}`
+      : sameCamTwice
+        ? `${v.court_name || `P${courtRank.indexOf(v.court_name || "") + 1}`} · Angle ${v.camera_index || 1}`
+        : `Angle ${v.camera_index || 1}`;
 
   const rawTitle = currentVideo?.title || t("modals.videoPlayer.title", "Lecteur vidéo");
   const cleanedTitle = isMultiAngle
