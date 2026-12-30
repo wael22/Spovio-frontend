@@ -25,7 +25,7 @@ export function PlayerSelector({ players, selectedPlayer, onSelectPlayer }: Play
   return (
     <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-1 -mx-4 px-4 sm:mx-0 sm:px-0">
       {players.map((player, index) => {
-        const isUser = player.id === 1 || player.isUser || index === 0;
+        const isUser = !!player.isUser; // joueur-vous : ma place, pas J1 d'office
         const isSelected = selectedPlayer.id === player.id;
         const isTeamA = player.team === 'A';
 

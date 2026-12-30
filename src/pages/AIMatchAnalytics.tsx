@@ -114,7 +114,7 @@ export default function AIMatchAnalytics() {
   const myPlaceQuery = useQuery({
     queryKey: ['match-players', videoId],
     queryFn: () => matchPlayersService.get(videoId).then((r) => r.data),
-    enabled: !!videoId && urlPlayer == null,
+    enabled: !!videoId,
     staleTime: 60_000,
     retry: false,
   });
@@ -147,9 +147,11 @@ export default function AIMatchAnalytics() {
     retry: false,
   });
 
+  // joueur-vous : « VOUS » = ma place enregistrée (Configuration du Match), pas J1 d'office
+  const mySlot = myPlaceQuery.data?.my_slot ?? null;
   const playersList = useMemo(
-    () => (analyticsQuery.data?.players ?? []).map(toAnalyticsPlayer),
-    [analyticsQuery.data],
+    () => (analyticsQuery.data?.players ?? []).map(toAnalyticsPlayer).map((p) => ({ ...p, isUser: p.id === mySlot })),
+    [analyticsQuery.data, mySlot],
   );
   const activePlayer = useMemo(
     () => playersList.find((p) => p.id === selectedPlayerId) ?? playersList[0],
