@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { BarChart3, Loader2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { MatchHeader } from '@/components/ai-analytics/MatchHeader';
@@ -16,7 +16,7 @@ import { TeamTab } from '@/components/ai-analytics/tabs/TeamTab';
 import { SummaryTab } from '@/components/ai-analytics/tabs/SummaryTab';
 import { TabErrorBoundary } from '@/components/ai-analytics/ErrorBoundary';
 import { AnalyticsSkeleton } from '@/components/ai-analytics/AnalyticsSkeleton';
-import { aiMatchAnalyticsService } from '@/lib/api';
+import { aiMatchAnalyticsService, matchPlayersService } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import type { PlayerCard } from '@/types/aiAnalytics';
 
@@ -106,7 +106,25 @@ function CsvUploadPanel({ videoId, onDone }: { videoId: string; onDone: () => vo
 
 export default function AIMatchAnalytics() {
   const { videoId = '' } = useParams<{ videoId: string }>();
-  const [selectedPlayerId, setSelectedPlayerId] = useState<number>(1);
+  // joueur-choisi : ?player=N, sinon ma place J1-J4 enregistrée, sinon J1 ; un clic garde la main
+  const [searchParams] = useSearchParams();
+  const urlPlayer = [1, 2, 3, 4].includes(Number(searchParams.get('player'))) ? Number(searchParams.get('player')) : null;
+  const [selectedPlayerId, setSelectedPlayerId] = useState<number>(urlPlayer ?? 1);
+  const pickedRef = useRef<boolean>(urlPlayer != null);
+  const myPlaceQuery = useQuery({
+    queryKey: ['match-players', videoId],
+    queryFn: () => matchPlayersService.get(videoId).then((r) => r.data),
+    enabled: !!videoId && urlPlayer == null,
+    staleTime: 60_000,
+    retry: false,
+  });
+  useEffect(() => {
+    const slot = myPlaceQuery.data?.my_slot;
+    if (!pickedRef.current && slot) {
+      pickedRef.current = true;
+      setSelectedPlayerId(slot);
+    }
+  }, [myPlaceQuery.data]);
   const [activeTab, setActiveTab] = useState<TabType>('position');
   const engine = engineFromUrl();
   const queryClient = useQueryClient();
@@ -199,7 +217,7 @@ export default function AIMatchAnalytics() {
                 <PositionTab
                   player={activePlayer}
                   players={playersList}
-                  onSelectPlayer={(p) => setSelectedPlayerId(p.id)}
+                  onSelectPlayer={(p) => { pickedRef.current = true; setSelectedPlayerId(p.id); }}
                   analyticsData={analytics}
                 />
               )}

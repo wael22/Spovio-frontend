@@ -108,7 +108,9 @@ export function MatchPlayersModal({ open, onClose, videoId, title, onSaved }: Pr
       toast.success(t("components.matchPlayers.savedOpening", "Joueurs du match enregistrés. Ouverture de l'analyse…"));
       onSaved?.(res.data);
       onClose();
-      navigate(`/analytics/${videoId}`);
+      // joueur-choisi : l'analyse s'ouvre sur ma place
+      const slot = res.data?.my_slot ?? mySlot;
+      navigate(slot ? `/analytics/${videoId}?player=${slot}` : `/analytics/${videoId}`);
     } catch (err: any) {
       const code = err?.response?.data?.error;
       toast.error(
