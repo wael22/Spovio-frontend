@@ -67,7 +67,7 @@ export function PositionTab({ player, players, onSelectPlayer, analyticsData }: 
       <div>
         <div ref={scrollRef} className="flex overflow-x-auto snap-x snap-mandatory no-scrollbar [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden gap-2.5 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:pb-0 sm:overflow-visible">
           {allPlayers.map((p, index) => {
-            const isUser = p.id === 1 || p.isUser || index === 0;
+            const isUser = !!p.isUser; // joueur-vous : ma place, pas J1 d'office
             const isSelected = player.id === p.id;
             const isTeamA = p.team === 'A';
 
