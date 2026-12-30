@@ -115,7 +115,7 @@ export default function AIMatchAnalytics() {
     queryKey: ['match-players', videoId],
     queryFn: () => matchPlayersService.get(videoId).then((r) => r.data),
     enabled: !!videoId,
-    staleTime: 60_000,
+    staleTime: 0, // joueur-fixe : ma place relue à chaque ouverture (changée dans Configuration du Match)
     retry: false,
   });
   useEffect(() => {
@@ -153,9 +153,10 @@ export default function AIMatchAnalytics() {
     () => (analyticsQuery.data?.players ?? []).map(toAnalyticsPlayer).map((p) => ({ ...p, isUser: p.id === mySlot })),
     [analyticsQuery.data, mySlot],
   );
+  // joueur-fixe : joueur affiché = ma place ; il se change seulement dans Configuration du Match
   const activePlayer = useMemo(
-    () => playersList.find((p) => p.id === selectedPlayerId) ?? playersList[0],
-    [playersList, selectedPlayerId],
+    () => playersList.find((p) => p.id === (mySlot ?? selectedPlayerId)) ?? playersList[0],
+    [playersList, selectedPlayerId, mySlot],
   );
 
   const reload = () => {
@@ -219,7 +220,6 @@ export default function AIMatchAnalytics() {
                 <PositionTab
                   player={activePlayer}
                   players={playersList}
-                  onSelectPlayer={(p) => { pickedRef.current = true; setSelectedPlayerId(p.id); }}
                   analyticsData={analytics}
                 />
               )}

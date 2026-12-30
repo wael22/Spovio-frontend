@@ -78,10 +78,10 @@ export function PositionTab({ player, players, onSelectPlayer, analyticsData }: 
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.04 }}
                 onClick={() => onSelectPlayer?.(p)}
-                className={`w-[68vw] max-w-[220px] shrink-0 snap-center sm:w-auto sm:max-w-none relative overflow-hidden rounded-xl text-left transition-all border cursor-pointer ${
+                className={`w-[68vw] max-w-[220px] shrink-0 snap-center sm:w-auto sm:max-w-none relative overflow-hidden rounded-xl text-left transition-all border ${onSelectPlayer ? 'cursor-pointer' : 'cursor-default'} ${ /* joueur-fixe */
                   isSelected
                     ? 'bg-card border-2 border-primary shadow-md shadow-primary/10 z-10'
-                    : 'bg-card/70 backdrop-blur-md border-border/80 hover:border-primary/50'
+                    : `bg-card/70 backdrop-blur-md border-border/80 ${onSelectPlayer ? 'hover:border-primary/50' : ''}`
                 }`}
               >
                 <div className={`flex items-center justify-between px-2.5 sm:px-3 py-1.5 bg-gradient-to-r ${
