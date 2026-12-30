@@ -68,7 +68,7 @@ export const TutorialOverlay = () => {
             >
                 {/* Fond sombre */}
                 <div
-                    className="absolute inset-0 bg-black/50"
+                    className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" data-ui="interface-30-12"
                     onClick={skipTutorial}
                 />
 
