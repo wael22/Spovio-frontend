@@ -471,6 +471,16 @@ export const adminService = {
         description?: string;
         court_id?: number;
     }) => api.post('/admin/videos/create-manual', data),
+    // video-2-cameras : match manuel à 2 caméras (deux vidéos Bunny liées)
+    createManualPair: (data: {
+        user_id: number;
+        title: string;
+        court_id: number;
+        cam1_bunny_video_id: string;
+        cam2_bunny_video_id: string;
+        description?: string;
+        duration?: number;
+    }) => api.post<{ cam1_video_id: number; cam2_video_id: number; match_session_id: string }>('/admin/videos/create-manual-pair', data),
 
     // Email Verification Toggle
     toggleEmailVerified: (userId: string) => api.post(`/admin/users/${userId}/toggle-email-verified`),
