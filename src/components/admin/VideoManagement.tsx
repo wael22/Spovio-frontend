@@ -102,7 +102,9 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
         title: '',
         description: '',
         court_id: '',
-        duration: ''  // En minutes
+        duration: '',  // En minutes
+        cam2_bunny_video_id: '',  // video-2-cameras
+        run_ai_full: false
     });
 
     useEffect(() => {
@@ -232,12 +234,49 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
             title: '',
             description: '',
             court_id: '',
-            duration: ''
+            duration: '',
+            cam2_bunny_video_id: '',
+            run_ai_full: false
         });
         setShowCreateDialog(true);
     };
 
     const handleCreateManualVideo = async () => {
+        // video-2-cameras : une 2e vidéo Bunny = un match à 2 caméras (+ analyse IA complète si cochée)
+        if (createForm.cam2_bunny_video_id.trim()) {
+            if (!createForm.user_id || !createForm.bunny_video_id || !createForm.title || !createForm.court_id) {
+                toast.error('Joueur, titre, terrain et les deux Bunny Video ID sont requis');
+                return;
+            }
+            try {
+                const pairPayload: any = {
+                    user_id: parseInt(createForm.user_id),
+                    title: createForm.title,
+                    court_id: parseInt(createForm.court_id),
+                    cam1_bunny_video_id: createForm.bunny_video_id.trim(),
+                    cam2_bunny_video_id: createForm.cam2_bunny_video_id.trim(),
+                };
+                if (createForm.description) pairPayload.description = createForm.description;
+                if (createForm.duration) pairPayload.duration = parseInt(createForm.duration) * 60;
+                const res = await adminService.createManualPair(pairPayload);
+                toast.success(`Match à 2 caméras créé (vidéos #${res.data.cam1_video_id} et #${res.data.cam2_video_id})`);
+                if (createForm.run_ai_full) {
+                    try {
+                        const ai = await aiAnalysisService.analyzeVideo(res.data.cam1_video_id, 'full');
+                        toast.success(ai.data?.message || 'Analyse IA complète lancée');
+                    } catch (err: any) {
+                        toast.error(err.response?.data?.error || "Vidéos créées, mais l'analyse IA n'a pas pu être lancée");
+                    }
+                }
+                setShowCreateDialog(false);
+                loadVideos();
+                onStatsUpdate?.();
+            } catch (error: any) {
+                toast.error(error.response?.data?.error || 'Erreur lors de la création');
+            }
+            return;
+        }
+
         if (!createForm.user_id || !createForm.bunny_video_id || !createForm.title) {
             toast.error('Veuillez remplir tous les champs requis');
             return;
@@ -790,6 +829,32 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
                             </p>
                         </div>
 
+                        {/* video-2-cameras : vidéo de la 2e caméra (optionnel) */}
+                        <div>
+                            <Label htmlFor="create-bunny-id-cam2">Bunny Video ID caméra 2 (optionnel)</Label>
+                            <Input
+                                id="create-bunny-id-cam2"
+                                value={createForm.cam2_bunny_video_id}
+                                onChange={(e) => setCreateForm({ ...createForm, cam2_bunny_video_id: e.target.value })}
+                                placeholder="GUID de la vidéo de la 2e caméra"
+                                className="mt-1"
+                            />
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                Rempli : crée un match à 2 caméras (Angle 1 = l'ID ci-dessus, Angle 2 = celui-ci). Le terrain devient obligatoire.
+                            </p>
+                            {createForm.cam2_bunny_video_id.trim() && (
+                                <label className="mt-2 flex items-start gap-2 text-sm cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        className="mt-0.5"
+                                        checked={createForm.run_ai_full}
+                                        onChange={(e) => setCreateForm({ ...createForm, run_ai_full: e.target.checked })}
+                                    />
+                                    <span>Lancer l'analyse IA complète (2 caméras) après la création. Le terrain doit être équipé de 2 caméras.</span>
+                                </label>
+                            )}
+                        </div>
+
                         {/* Titre */}
                         <div>
                             <Label htmlFor="create-title">Titre *</Label>
@@ -833,7 +898,7 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
 
                         {/* Terrain */}
                         <div>
-                            <Label htmlFor="court-select">Terrain (optionnel)</Label>
+                            <Label htmlFor="court-select">{createForm.cam2_bunny_video_id.trim() ? 'Terrain *' : 'Terrain (optionnel)'}</Label>
                             <select
                                 id="court-select"
                                 value={createForm.court_id}
@@ -871,9 +936,9 @@ const VideoManagement: React.FC<VideoManagementProps> = ({ onStatsUpdate }) => {
                         </Button>
                         <Button
                             onClick={handleCreateManualVideo}
-                            disabled={!createForm.user_id || !createForm.bunny_video_id || !createForm.title}
+                            disabled={!createForm.user_id || !createForm.bunny_video_id || !createForm.title || (!!createForm.cam2_bunny_video_id.trim() && !createForm.court_id)}
                         >
-                            Créer la Vidéo
+                            {createForm.cam2_bunny_video_id.trim() ? 'Créer le match (2 caméras)' : 'Créer la Vidéo'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
