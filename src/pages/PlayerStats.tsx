@@ -284,7 +284,7 @@ export default function PlayerStats() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigate(`/analytics/${selected.id}`)}
+                    onClick={() => navigate(`/analytics/${selected.id}?player=${selected.slot}` /* joueur-choisi */)}
                     className="relative aspect-video w-full overflow-hidden bg-muted text-left"
                     aria-label={t("components.playerStats.openAnalysis", "Voir l'analyse IA du match")}
                   >
@@ -342,7 +342,7 @@ export default function PlayerStats() {
                     </div>
                     <Button
                       variant="outline"
-                      onClick={() => navigate(`/analytics/${selected.id}`)}
+                      onClick={() => navigate(`/analytics/${selected.id}?player=${selected.slot}` /* joueur-choisi */)}
                       data-pdf-ignore="true"
                       className="mt-auto w-full gap-2 rounded-xl border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold"
                     >
