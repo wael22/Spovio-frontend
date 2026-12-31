@@ -259,12 +259,7 @@ export function VideoCardModern({
                 {t('components.videoCard.menu.players', 'Joueurs du match')}
               </DropdownMenuItem>
             )}
-            {onOpenAnalytics && (
-              <DropdownMenuItem onClick={onOpenAnalytics} disabled={isExpired}>
-                <BarChart3 className="h-4 w-4 mr-2" />
-                {t('components.videoCard.menu.analytics', 'Analyse du match')}
-              </DropdownMenuItem>
-            )}
+            {/* menu-sans-analyse : l'analyse s'ouvre par le bouton sous la carte */}
             {onDownload && (companionVideos.length > 1 ? (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger disabled={isExpired}><Download className="h-4 w-4 mr-2" />Télécharger</DropdownMenuSubTrigger>

@@ -10,6 +10,8 @@ interface MatchHeaderProps {
   duration?: string;
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
+  /** analyse-navbar : décalé sous la barre du site (h-16) quand elle est affichée */
+  belowNavbar?: boolean;
 }
 
 export function MatchHeader({
@@ -17,7 +19,8 @@ export function MatchHeader({
   location = "",
   duration = "",
   activeTab,
-  onTabChange
+  onTabChange,
+  belowNavbar = false
 }: MatchHeaderProps) {
   const navigate = useNavigate();
 
@@ -26,7 +29,7 @@ export function MatchHeader({
       initial={{ y: -50, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-      className="fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b border-border/80 shadow-md pt-2.5 pb-1 px-3 sm:px-8"
+      className={`fixed ${belowNavbar ? "top-16 z-40" : "top-0 z-50"} left-0 right-0 bg-card/95 backdrop-blur-md border-b border-border/80 shadow-md pt-2.5 pb-1 px-3 sm:px-8`}
     >
       <div className="max-w-7xl mx-auto space-y-2">
         {/* Row 1: Back + Match Title & Details */}

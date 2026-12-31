@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { aiMatchAnalyticsService, getVideoThumbnailUrl, PlayerMatchSummary } from "@/lib/api";
 import { exportElementToHtml, exportElementToPdf } from "@/lib/exportStatsPdf";
+import { MatchAnalyticsReport } from "@/components/ai-analytics/MatchAnalyticsReport";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import heroCourtImg from "@/assets/hero-padel-court.jpg";
 
@@ -106,6 +107,8 @@ export default function PlayerStats() {
   const [open, setOpen] = useState(false);
   const [metric, setMetric] = useState<MetricKey>("overall_score");
   const [exporting, setExporting] = useState(false);
+  const reportRef = useRef<HTMLDivElement>(null);
+  const [reportFormat, setReportFormat] = useState<"pdf" | "html" | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["ai-analytics-me-summary"],
@@ -138,24 +141,43 @@ export default function PlayerStats() {
   const series = chartData.filter((d) => d.value != null);
   const trend = series.length >= 2 ? (series[series.length - 1].value as number) - (series[0].value as number) : null;
 
-  const handleExport = async (format: "pdf" | "html") => {
-    if (!exportRef.current || !selected) return;
+  // rapport-complet : l'export reprend TOUTE l'analyse IA du match (comme /analytics/<vidéo>?player=<ma place>)
+  const handleExport = (format: "pdf" | "html") => {
+    if (!selected || exporting) return;
     setExporting(true);
-    try {
-      await (format === "pdf" ? exportElementToPdf : exportElementToHtml)(exportRef.current, {
-        fileName: `spovio-stats-match-${selected.id}`,
-        title: "Statistiques joueur",
-        subtitle: `Match #${selected.id} · ${selected.title || ""} · ${fmtDate(selected.date)}`,
-      });
-    } catch {
-      toast.error("L'export a échoué. Réessayez.");
-    } finally {
-      setExporting(false);
-    }
+    setReportFormat(format);
   };
+
+  const onReportReady = useCallback(
+    async (ok: boolean) => {
+      const format = reportFormat;
+      if (!format || !selected) return;
+      try {
+        if (!ok || !reportRef.current) throw new Error("report");
+        await (format === "pdf" ? exportElementToPdf : exportElementToHtml)(reportRef.current, {
+          fileName: `spovio-analyse-match-${selected.id}-J${selected.slot}`,
+          title: "Analyse IA du match",
+          subtitle: `Match #${selected.id} · ${selected.title || ""} · ${fmtDate(selected.date)} · Joueur J${selected.slot}`,
+        });
+      } catch {
+        toast.error("L'export a échoué. Réessayez.");
+      } finally {
+        setReportFormat(null);
+        setExporting(false);
+      }
+    },
+    [reportFormat, selected]
+  );
 
   return (
     <div className="container mx-auto px-4 lg:px-8 pt-4 max-w-6xl space-y-6">
+        {reportFormat && selected && (
+          <div aria-hidden style={{ position: "fixed", left: -12000, top: 0, width: 1100, pointerEvents: "none" }}>
+            <div ref={reportRef} className="bg-background text-foreground p-6">
+              <MatchAnalyticsReport videoId={selected.id} slot={selected.slot} onReady={onReportReady} />
+            </div>
+          </div>
+        )}
         {isLoading ? (
           <div className="flex justify-center py-24"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
         ) : isError ? (

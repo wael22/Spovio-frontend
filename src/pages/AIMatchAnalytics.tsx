@@ -18,6 +18,7 @@ import { TabErrorBoundary } from '@/components/ai-analytics/ErrorBoundary';
 import { AnalyticsSkeleton } from '@/components/ai-analytics/AnalyticsSkeleton';
 import { aiMatchAnalyticsService, matchPlayersService } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/useAuth';
 import type { PlayerCard } from '@/types/aiAnalytics';
 
 /**
@@ -126,6 +127,9 @@ export default function AIMatchAnalytics() {
     }
   }, [myPlaceQuery.data]);
   const [activeTab, setActiveTab] = useState<TabType>('position');
+  // analyse-navbar : la barre du site est là sauf pour les clubs et le super admin (comme DashboardLayout)
+  const { user } = useAuth();
+  const withNavbar = !(user?.role === 'club' || user?.role === 'super_admin');
   const engine = engineFromUrl();
   const queryClient = useQueryClient();
 
@@ -196,8 +200,9 @@ export default function AIMatchAnalytics() {
   const location = [video?.court_name, video?.venue, formatDate(video?.date)].filter(Boolean).join(' • ');
 
   return (
-    <div className="min-h-screen bg-background text-foreground pt-32 sm:pt-28 pb-12">
+    <div className={`min-h-screen bg-background text-foreground ${withNavbar ? "pt-28 sm:pt-24" : "pt-32 sm:pt-28"} pb-12`}>
       <MatchHeader
+        belowNavbar={withNavbar}
         matchTitle={video?.title || `Match #${videoId}`}
         location={location}
         duration={formatDuration(video?.duration ?? analytics.duration_s)}
