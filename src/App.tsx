@@ -92,14 +92,6 @@ const App = () => (
                     <Route path="/c/:qrCode" element={<CourtRedirect />} />
                     <Route path="/s/:shareToken" element={<ShareRedirect />} />
                     <Route path="/match-live/:token" element={<MatchLivePublic />} />
-                    <Route
-                      path="/analytics/:videoId"
-                      element={
-                        <ProtectedRoute requiredRole={['player', 'club', 'club_staff', 'organisateur', 'super_admin']}>
-                          <AIMatchAnalytics />
-                        </ProtectedRoute>
-                      }
-                    />
 
                     {/* Authentication */}
                     <Route
@@ -157,6 +149,15 @@ const App = () => (
                         element={
                           <ProtectedRoute requiredRole="player">
                             <Dashboard />
+                          </ProtectedRoute>
+                        }
+                      />
+                      {/* analyse-navbar : page d'analyse IA avec la barre du site */}
+                      <Route
+                        path="/analytics/:videoId"
+                        element={
+                          <ProtectedRoute requiredRole={['player', 'club', 'club_staff', 'organisateur', 'super_admin']}>
+                            <AIMatchAnalytics />
                           </ProtectedRoute>
                         }
                       />

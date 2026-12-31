@@ -62,7 +62,8 @@ export function DashboardNavbar({ credits }: DashboardNavbarProps) {
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-1 mx-3">
             {navLinks.map((link) => {
-              const isActive = location.pathname === link.href;
+              // analyse-navbar : « Statistiques » reste actif sur la page d'analyse d'un match
+              const isActive = location.pathname === link.href || (link.href === "/stats" && location.pathname.startsWith("/analytics"));
               return (
                 <Link
                   key={link.href}
