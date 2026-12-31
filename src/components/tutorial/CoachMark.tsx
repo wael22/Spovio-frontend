@@ -147,15 +147,18 @@ export const CoachMark = ({
         );
     }
 
+    // tutoriel-centre : centrage par flex (l'animation de framer-motion écrasait translate-x/y)
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="fixed left-1/2 top-1/2 z-[60] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2"
-        >
-            {body}
-        </motion.div>
+        <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <motion.div
+                initial={{ opacity: 0, y: 20, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -20, scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                className="pointer-events-auto w-full max-w-sm"
+            >
+                {body}
+            </motion.div>
+        </div>
     );
 };
