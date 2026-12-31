@@ -1144,6 +1144,10 @@
   },
   "tutorial": {
     "tour": {
+      "videos": { "title": "Mes vidéos", "message": "Toutes les vidéos de tes matchs sont ici." },
+      "clubs": { "title": "Clubs", "message": "Suis tes clubs partenaires et vois leurs terrains." },
+      "support": { "title": "Support", "message": "Une question ou un souci ? Écris-nous ici." },
+      "creditsnav": { "title": "Crédits", "message": "Recharge tes crédits pour enregistrer tes matchs." },
       "record": { "title": "Lancer un enregistrement", "message": "Choisis ton club et ton terrain : la caméra filme ton match." },
       "qr": { "title": "Scanner le QR du terrain", "message": "Encore plus rapide : scanne le QR collé sur le terrain." },
       "ai": { "title": "Ton analyse IA", "message": "Quand la carte affiche « IA Prête », indique ta place (J1 à J4) puis ouvre ton analyse ici." },

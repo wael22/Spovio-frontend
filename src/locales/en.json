@@ -1138,6 +1138,10 @@
   },
   "tutorial": {
     "tour": {
+      "videos": { "title": "My videos", "message": "All your match videos are here." },
+      "clubs": { "title": "Clubs", "message": "Follow your partner clubs and see their courts." },
+      "support": { "title": "Support", "message": "A question or a problem? Write to us here." },
+      "creditsnav": { "title": "Credits", "message": "Top up your credits to record your matches." },
       "record": { "title": "Start a recording", "message": "Pick your club and court: the camera films your match." },
       "qr": { "title": "Scan the court QR", "message": "Even faster: scan the QR code on the court." },
       "ai": { "title": "Your AI analysis", "message": "When the card shows “AI Ready”, pick your spot (P1 to P4) and open your analysis here." },
