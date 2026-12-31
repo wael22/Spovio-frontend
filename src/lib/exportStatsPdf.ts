@@ -94,9 +94,9 @@ export async function exportElementToPdf(
       );
     }
 
-    const sliceImgData = sliceCanvas.toDataURL('image/png');
+    const sliceImgData = sliceCanvas.toDataURL('image/jpeg', 0.85); // pdf-leger : JPEG au lieu de PNG
     const sliceHeightMm = sliceHeightPx / pxPerMm;
-    pdf.addImage(sliceImgData, 'PNG', margin, topOffset, contentWidth, sliceHeightMm);
+    pdf.addImage(sliceImgData, 'JPEG', margin, topOffset, contentWidth, sliceHeightMm, undefined, 'FAST');
 
     sourceY += sliceHeightPx;
     pageIndex++;
