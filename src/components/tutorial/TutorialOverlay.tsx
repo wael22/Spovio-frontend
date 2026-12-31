@@ -78,18 +78,18 @@ export const TutorialOverlay = () => {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="pointer-events-none fixed inset-0 z-50"
+                className="pointer-events-none fixed inset-0 z-[70]" data-fix="tutoriel-sombre"
             >
                 {anchor ? (
                     <>
                         <motion.div
-                            className="fixed rounded-xl ring-2 ring-primary shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"
+                            className="fixed rounded-xl ring-[3px] ring-cyan-400 shadow-[0_0_0_9999px_rgba(0,0,0,0.62),0_0_28px_8px_rgba(34,211,238,0.55)]"
                             initial={false}
                             animate={{ top: anchor.top, left: anchor.left, width: anchor.width, height: anchor.height }}
                             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
                         />
                         <motion.div
-                            className="fixed rounded-xl ring-2 ring-primary/60"
+                            className="fixed rounded-xl ring-2 ring-cyan-300/80"
                             style={{ top: anchor.top, left: anchor.left, width: anchor.width, height: anchor.height }}
                             animate={{ opacity: [0.8, 0], scale: [1, 1.2] }}
                             transition={{ duration: 1.3, repeat: Infinity }}
