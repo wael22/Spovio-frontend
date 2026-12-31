@@ -309,6 +309,7 @@ export function VideoCardModern({
             variant="outline"
             size="sm"
             onClick={(e) => { e.stopPropagation(); onOpenAnalytics?.(); }}
+            data-tour="video-ai"
             className="w-full mt-3 gap-2 bg-gradient-to-r from-cyan-500/15 via-blue-500/15 to-indigo-500/15 hover:from-cyan-500/25 hover:via-blue-500/25 hover:to-indigo-500/25 border-cyan-500/40 text-cyan-600 dark:text-cyan-400 font-semibold text-xs rounded-xl"
           >
             <BarChart3 className="h-3.5 w-3.5 text-cyan-500" />
@@ -319,6 +320,7 @@ export function VideoCardModern({
             variant="outline"
             size="sm"
             onClick={(e) => { e.stopPropagation(); onSetupPlayers?.(); }}
+            data-tour="video-ai"
             className="w-full mt-3 gap-2 bg-gradient-to-r from-emerald-500/15 via-teal-500/15 to-cyan-500/15 hover:from-emerald-500/25 hover:via-teal-500/25 hover:to-cyan-500/25 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 font-semibold text-xs rounded-xl"
           >
             <Sparkles className="h-3.5 w-3.5 text-emerald-500 animate-pulse" />

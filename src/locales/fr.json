@@ -1143,6 +1143,16 @@
     }
   },
   "tutorial": {
+    "tour": {
+      "record": { "title": "Lancer un enregistrement", "message": "Choisis ton club et ton terrain : la caméra filme ton match." },
+      "qr": { "title": "Scanner le QR du terrain", "message": "Encore plus rapide : scanne le QR collé sur le terrain." },
+      "ai": { "title": "Ton analyse IA", "message": "Quand la carte affiche « IA Prête », indique ta place (J1 à J4) puis ouvre ton analyse ici." },
+      "stats": { "title": "Statistiques", "message": "Ta progression match après match, et l'export en PDF." },
+      "clips": { "title": "Highlights", "message": "Tes meilleurs moments, prêts à partager." },
+      "credits": { "title": "Tes crédits", "message": "Ton solde de crédits pour enregistrer. Recharge-le dans « Crédits »." },
+      "profile": { "title": "Ton profil", "message": "Tes infos et tes réglages. Le mode nuit est juste à côté." },
+      "done": { "title": "C'est parti ! 🎾", "message": "Lance ton premier enregistrement. Tu peux revoir ce tutoriel avec « Relancer le tutoriel »." }
+    },
     "buttons": {
       "skip": "Passer",
       "next": "Suivant",

@@ -87,6 +87,7 @@ export function DashboardNavbar({ credits }: DashboardNavbarProps) {
             {/* Credits Badge */}
             <motion.div
               whileHover={{ scale: 1.05 }}
+              data-tour="credits"
               className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full glass border border-accent/30"
             >
               <CreditCard className="h-4 w-4 text-accent" />
@@ -103,7 +104,9 @@ export function DashboardNavbar({ credits }: DashboardNavbarProps) {
             <ThemeToggle />
 
             {/* User Dropdown */}
-            <UserDropdown user={user ? { name: user.name, email: user.email, avatar: user.avatar } : undefined} />
+            <div data-tour="profile">
+              <UserDropdown user={user ? { name: user.name, email: user.email, avatar: user.avatar } : undefined} />
+            </div>
 
             {/* Mobile Menu Button */}
             <Button

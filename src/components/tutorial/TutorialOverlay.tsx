@@ -1,35 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { CoachMark, TutorialAnchor } from './CoachMark';
 import { useTutorialContext } from '@/contexts/TutorialContext';
 import { useAuth } from '@/hooks/useAuth';
 import { isProfileIncomplete } from '@/components/CompleteProfileGate';
 
-// tutoriel-v6 : chaque étape pointe le vrai élément (lien du menu, bouton…) avec une bulle ;
-// l'élément reste éclairé, le reste de l'écran est assombri. Sans élément visible : bulle au centre.
-
-// Mapping des targetTab vers les routes React Router
-const TAB_ROUTES: Record<string, string> = {
-    videos: '/dashboard',
-    stats: '/stats',
-    clubs: '/clubs',
-    clips: '/my-clips',
-    support: '/support',
-    credits: '/credits',
-    profile: '/profile',
-};
-
-// élément pointé par défaut : le lien de l'onglet dans la barre du site
-const TAB_TARGETS: Record<string, string> = {
-    videos: 'a[href="/dashboard"]',
-    stats: 'a[href="/stats"]',
-    clubs: 'a[href="/clubs"]',
-    clips: 'a[href="/my-clips"]',
-    support: 'a[href="/support"]',
-    credits: 'a[href="/credits"]',
-    profile: '[data-tour="profile"], a[href="/profile"]',
-};
+// tutoriel-v7 : visite courte sur « Mes vidéos », SANS changer de page ; chaque étape éclaire le bouton exact
+// (data-tour="…") et la bulle s'affiche à côté. Le site n'est pas bloqué : on peut cliquer partout.
+// Étape « optional » (ex. carte IA) sautée si l'élément n'existe pas ; sinon, élément caché -> bulle au centre.
 
 const PAD = 6;
 
@@ -44,44 +23,21 @@ function findVisible(selector: string): TutorialAnchor | null {
 }
 
 export const TutorialOverlay = () => {
-    const navigate = useNavigate();
     const location = useLocation();
     const { user } = useAuth();
     const [anchor, setAnchor] = useState<TutorialAnchor | null>(null);
+    const [timedOut, setTimedOut] = useState(false);
 
-    // Utiliser le context partagé au lieu d'une instance locale
-    const {
-        isActive,
-        currentStep,
-        totalSteps,
-        currentStepData,
-        nextStep,
-        skipTutorial,
-    } = useTutorialContext();
+    const { isActive, currentStep, totalSteps, currentStepData, nextStep, skipTutorial } = useTutorialContext();
 
-    // Navigation automatique vers l'onglet/route spécifié
-    useEffect(() => {
-        if (isActive && currentStepData?.targetTab) {
-            const targetRoute = TAB_ROUTES[currentStepData.targetTab];
-
-            if (targetRoute && location.pathname !== targetRoute) {
-                // Délai de 300ms pour laisser l'animation se terminer
-                const timer = setTimeout(() => {
-                    navigate(targetRoute);
-                }, 300);
-
-                return () => clearTimeout(timer);
-            }
-        }
-    }, [isActive, currentStepData, navigate, location.pathname]);
-
-    // élément à pointer (recherché en continu : la page peut encore se charger ou défiler)
+    // élément à éclairer (cherché en continu : la page peut encore se charger ou défiler)
     useEffect(() => {
         setAnchor(null);
-        if (!isActive || !currentStepData || currentStepData.isFinal) return;
-        const selector = currentStepData.targetElement
-            || (currentStepData.position !== 'center' && currentStepData.targetTab ? TAB_TARGETS[currentStepData.targetTab] : '');
-        if (!selector) return;
+        setTimedOut(false);
+        const selector = currentStepData?.targetElement;
+        if (!isActive || !selector) return;
+        const first = document.querySelector(selector) as HTMLElement | null;
+        first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         const update = () => {
             const next = findVisible(selector);
             setAnchor((prev) =>
@@ -91,20 +47,29 @@ export const TutorialOverlay = () => {
             );
         };
         update();
-        const iv = window.setInterval(update, 400);
+        const iv = window.setInterval(update, 250);
         window.addEventListener('resize', update);
         window.addEventListener('scroll', update, true);
+        // étape facultative sans élément à l'écran : on passe
+        // élément absent (ex. caché sur téléphone) : étape facultative sautée, sinon bulle au centre
+        const skip = window.setTimeout(() => {
+            if (findVisible(selector)) return;
+            if (currentStepData?.optional) nextStep();
+            else setTimedOut(true);
+        }, 1200);
         return () => {
             window.clearInterval(iv);
+            window.clearTimeout(skip);
             window.removeEventListener('resize', update);
             window.removeEventListener('scroll', update, true);
         };
-    }, [isActive, currentStepData, location.pathname]);
+    }, [isActive, currentStepData, location.pathname, nextStep]);
 
-    // Ne rien afficher si le tutoriel n'est pas actif
     if (!isActive || !currentStepData || isProfileIncomplete(user)) {
         return null;
     }
+    // élément attendu mais pas encore trouvé : on n'affiche rien plutôt qu'une bulle au mauvais endroit
+    const waiting = !!currentStepData.targetElement && !anchor && !timedOut;
 
     return (
         <AnimatePresence>
@@ -112,44 +77,44 @@ export const TutorialOverlay = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="fixed inset-0 z-50"
-                style={{ pointerEvents: 'all' }}
+                transition={{ duration: 0.2 }}
+                className="pointer-events-none fixed inset-0 z-50"
             >
                 {anchor ? (
                     <>
-                        {/* zone cliquable pour fermer (transparente) */}
-                        <div className="absolute inset-0" onClick={skipTutorial} />
-                        {/* l'élément reste éclairé, le reste est assombri */}
                         <motion.div
-                            className="pointer-events-none fixed rounded-xl ring-2 ring-primary shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]"
+                            className="fixed rounded-xl ring-2 ring-primary shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"
                             initial={false}
                             animate={{ top: anchor.top, left: anchor.left, width: anchor.width, height: anchor.height }}
-                            transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+                            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
                         />
                         <motion.div
-                            className="pointer-events-none fixed rounded-xl ring-2 ring-primary/60"
+                            className="fixed rounded-xl ring-2 ring-primary/60"
                             style={{ top: anchor.top, left: anchor.left, width: anchor.width, height: anchor.height }}
-                            animate={{ opacity: [0.8, 0], scale: [1, 1.25] }}
-                            transition={{ duration: 1.4, repeat: Infinity }}
+                            animate={{ opacity: [0.8, 0], scale: [1, 1.2] }}
+                            transition={{ duration: 1.3, repeat: Infinity }}
                         />
                     </>
-                ) : (
-                    <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" data-ui="interface-30-12" onClick={skipTutorial} />
-                )}
+                ) : !waiting ? (
+                    <div className="absolute inset-0 bg-black/45" data-ui="interface-30-12" />
+                ) : null}
 
-                <CoachMark
-                    title={currentStepData.title}
-                    message={currentStepData.message}
-                    secondaryMessage={currentStepData.secondaryMessage}
-                    currentStep={currentStep}
-                    totalSteps={totalSteps}
-                    position={currentStepData.position}
-                    onNext={nextStep}
-                    onSkip={skipTutorial}
-                    isFinal={currentStepData.isFinal}
-                    anchor={anchor}
-                />
+                {!waiting && (
+                    <div className="pointer-events-auto">
+                        <CoachMark
+                            title={currentStepData.title}
+                            message={currentStepData.message}
+                            secondaryMessage={currentStepData.secondaryMessage}
+                            currentStep={currentStep}
+                            totalSteps={totalSteps}
+                            position={currentStepData.position}
+                            onNext={nextStep}
+                            onSkip={skipTutorial}
+                            isFinal={currentStepData.isFinal}
+                            anchor={anchor}
+                        />
+                    </div>
+                )}
             </motion.div>
         </AnimatePresence>
     );
