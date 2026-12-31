@@ -139,7 +139,7 @@ export const CoachMark = ({
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-                className="z-[60]"
+                className="z-[80]"
                 style={{ ...placement.style, transformOrigin: placement.below ? 'top center' : 'bottom center' }}
             >
                 {body}
@@ -149,7 +149,7 @@ export const CoachMark = ({
 
     // tutoriel-centre : centrage par flex (l'animation de framer-motion écrasait translate-x/y)
     return (
-        <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div className="pointer-events-none fixed inset-0 z-[80] flex items-center justify-center p-4">
             <motion.div
                 initial={{ opacity: 0, y: 20, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
