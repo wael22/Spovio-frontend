@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
-import { matchPlayersService, MatchPlayer, MatchPlayersResponse } from "@/lib/api";
+import { aiMatchAnalyticsService, matchPlayersService, MatchPlayer, MatchPlayersResponse } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,7 +31,33 @@ const TEAM_AVATAR: Record<string, string> = {
   B: "from-emerald-400 to-emerald-600",
 };
 
-function PlayerAvatar({ player, state }: { player: MatchPlayer; state: "self" | "locked" | "free" }) {
+// photos-joueurs-31-12 : photo du joueur (IA) à la place du rond, badge J1..J4 en bas à droite
+function PlayerAvatar({ player, state, photo }: { player: MatchPlayer; state: "self" | "locked" | "free"; photo?: string }) {
+  if (photo) {
+    return (
+      <div className="relative shrink-0">
+        <img
+          src={photo}
+          alt={player.label}
+          loading="lazy"
+          className={cn(
+            "w-14 h-14 rounded-full object-cover object-[50%_25%] border-2 shadow-sm transition-all bg-muted",
+            state === "self" && "border-[#0EA5E9] ring-2 ring-[#0EA5E9]/40 scale-105",
+            state === "locked" && "border-amber-500/40 grayscale-[40%] opacity-80",
+            state === "free" && "border-background group-hover:border-[#0EA5E9]/50"
+          )}
+        />
+        <span
+          className={cn(
+            "absolute -bottom-1 -right-1 min-w-[22px] h-[18px] px-1 rounded-full flex items-center justify-center text-[9px] font-black text-white border-2 border-background bg-gradient-to-br shadow",
+            TEAM_AVATAR[player.team]
+          )}
+        >
+          {player.label}
+        </span>
+      </div>
+    );
+  }
   return (
     <div
       className={cn(
@@ -57,6 +83,20 @@ export function MatchPlayersModal({ open, onClose, videoId, title, onSaved }: Pr
   const [mySlot, setMySlot] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!open || videoId == null) return;
+    let alive = true;
+    setPhotos({});
+    aiMatchAnalyticsService
+      .playerPhotos(videoId)
+      .then((res) => alive && setPhotos(res.data?.photos || {}))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [open, videoId]);
 
   useEffect(() => {
     if (!open || videoId == null) return;
@@ -213,7 +253,7 @@ export function MatchPlayersModal({ open, onClose, videoId, title, onSaved }: Pr
                           </div>
                         )}
                       </div>
-                      <PlayerAvatar player={p} state={isSelf ? "self" : locked ? "locked" : "free"} />
+                      <PlayerAvatar player={p} state={isSelf ? "self" : locked ? "locked" : "free"} photo={photos[String(p.slot)]} />
                       <span
                         className={cn(
                           "text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md border shrink-0",

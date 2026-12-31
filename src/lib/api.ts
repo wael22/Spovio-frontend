@@ -793,4 +793,7 @@ export const aiMatchAnalyticsService = {
     batchStatus: (videoIds: Array<string | number>) =>
         api.post<{ videos: Record<string, { available: boolean; my_slot: number | null }> }>(`/ai-analytics/batch-status`, { video_ids: videoIds }),
     mySummary: () => api.get<{ matches: PlayerMatchSummary[]; pending_setup: number }>(`/ai-analytics/me/summary`),
+    // photos-joueurs-31-12 : photo de chaque joueur choisie par l'IA ({"1": "data:image/jpeg;base64,..."})
+    playerPhotos: (videoId: string | number) =>
+        api.get<{ video_id: number; photos: Record<string, string> }>(`/ai-analytics/${videoId}/player-photos`),
 };
