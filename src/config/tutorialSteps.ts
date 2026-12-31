@@ -1,4 +1,6 @@
 // Configuration des étapes du tutoriel MySmash
+// tutoriel-v7 : visite courte sur « Mes vidéos », sans changer de page ; chaque étape éclaire le bouton exact
+// (attribut data-tour sur l'élément). Textes : src/locales/*.json -> tutorial.tour.*
 export interface TutorialStep {
     id: number;
     title?: string;
@@ -8,29 +10,19 @@ export interface TutorialStep {
     targetElement?: string;
     position: 'top' | 'bottom' | 'center';
     isFinal?: boolean;
+    /** sautée toute seule si l'élément n'est pas à l'écran (ex. pas encore de match analysé) */
+    optional?: boolean;
 }
 
 export const tutorialSteps: TutorialStep[] = [
-    // Bienvenue - "Mes Vidéos"
-    { id: 0, title: 'tutorial.steps.step0.title', message: 'tutorial.steps.step0.message', targetTab: 'videos', position: 'center' },
-    // Analyse IA sur la carte vidéo : IA Prête → Configuration Joueurs & Profil → analyse
-    { id: 1, title: 'tutorial.steps.step1.title', message: 'tutorial.steps.step1.message', secondaryMessage: 'tutorial.steps.step1.secondaryMessage', targetTab: 'videos', position: 'center' },
-    // Onglet "Statistiques"
-    { id: 2, message: 'tutorial.steps.step2.message', secondaryMessage: 'tutorial.steps.step2.secondaryMessage', targetTab: 'stats', position: 'top' },
-    // Onglet "Clubs"
-    { id: 3, message: 'tutorial.steps.step3.message', targetTab: 'clubs', position: 'top' },
-    // Onglet "Highlights"
-    { id: 4, message: 'tutorial.steps.step4.message', secondaryMessage: 'tutorial.steps.step4.secondaryMessage', targetTab: 'clips', position: 'top' },
-    // Onglet "Support"
-    { id: 5, message: 'tutorial.steps.step5.message', targetTab: 'support', position: 'top' },
-    // Onglet "Crédits"
-    { id: 6, message: 'tutorial.steps.step6.message', targetTab: 'credits', position: 'top' },
-    // Retour à "Mes Vidéos" → créer sa première vidéo
-    { id: 7, message: 'tutorial.steps.step7.message', secondaryMessage: 'tutorial.steps.step7.secondaryMessage', targetTab: 'videos', targetElement: '#create-video-button', position: 'bottom' },
-    // "Mon Profil"
-    { id: 8, message: 'tutorial.steps.step8.message', targetTab: 'profile', position: 'top' },
-    // Écran final
-    { id: 9, title: 'tutorial.steps.step9.title', message: 'tutorial.steps.step9.message', targetTab: 'videos', position: 'center', isFinal: true },
+    { id: 0, title: 'tutorial.tour.record.title', message: 'tutorial.tour.record.message', targetElement: '[data-tour="start-recording"]', position: 'bottom' },
+    { id: 1, title: 'tutorial.tour.qr.title', message: 'tutorial.tour.qr.message', targetElement: '[data-tour="scan-qr"]', position: 'bottom' },
+    { id: 2, title: 'tutorial.tour.ai.title', message: 'tutorial.tour.ai.message', targetElement: '[data-tour="video-ai"]', position: 'bottom', optional: true },
+    { id: 3, title: 'tutorial.tour.stats.title', message: 'tutorial.tour.stats.message', targetElement: 'a[href="/stats"]', position: 'bottom' },
+    { id: 4, title: 'tutorial.tour.clips.title', message: 'tutorial.tour.clips.message', targetElement: 'a[href="/my-clips"]', position: 'bottom' },
+    { id: 5, title: 'tutorial.tour.credits.title', message: 'tutorial.tour.credits.message', targetElement: '[data-tour="credits"]', position: 'bottom' },
+    { id: 6, title: 'tutorial.tour.profile.title', message: 'tutorial.tour.profile.message', targetElement: '[data-tour="profile"]', position: 'bottom' },
+    { id: 7, title: 'tutorial.tour.done.title', message: 'tutorial.tour.done.message', position: 'center', isFinal: true },
 ];
 
 export const TUTORIAL_STORAGE_KEY = 'mysmash_tutorial_status';

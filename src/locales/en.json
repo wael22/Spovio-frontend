@@ -1137,6 +1137,16 @@
     }
   },
   "tutorial": {
+    "tour": {
+      "record": { "title": "Start a recording", "message": "Pick your club and court: the camera films your match." },
+      "qr": { "title": "Scan the court QR", "message": "Even faster: scan the QR code on the court." },
+      "ai": { "title": "Your AI analysis", "message": "When the card shows “AI Ready”, pick your spot (P1 to P4) and open your analysis here." },
+      "stats": { "title": "Statistics", "message": "Your progress match after match, with PDF export." },
+      "clips": { "title": "Highlights", "message": "Your best moments, ready to share." },
+      "credits": { "title": "Your credits", "message": "Your credit balance for recordings. Top it up in “Credits”." },
+      "profile": { "title": "Your profile", "message": "Your details and settings. Dark mode is right next to it." },
+      "done": { "title": "Let's go! 🎾", "message": "Start your first recording. You can replay this tour with “Restart tutorial”." }
+    },
     "buttons": {
       "skip": "Skip",
       "next": "Next",

@@ -529,6 +529,7 @@ const Dashboard = () => {
             variant="neon"
             className="gap-2"
             onClick={() => setIsRecordingModalOpen(true)}
+            data-tour="start-recording"
             disabled={!!activeRecording}
           >
             <Play className="h-4 w-4" />
@@ -541,6 +542,7 @@ const Dashboard = () => {
               setInitialQrCode(undefined);
               setIsDirectRecordingModalOpen(true);
             }}
+            data-tour="scan-qr"
             disabled={!!activeRecording}
           >
             <QrCode className="h-4 w-4" />
