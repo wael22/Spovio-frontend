@@ -41,8 +41,8 @@ function PlayerAvatar({ player, state, photo }: { player: MatchPlayer; state: "s
           alt={player.label}
           loading="lazy"
           className={cn(
-            // photos-joueurs-v2 : vignette verticale (corps entier), agrandie au survol
-            "relative w-12 h-16 rounded-xl object-cover object-center border-2 shadow-sm transition-transform duration-200 bg-muted origin-left hover:scale-[2.4] hover:z-30 hover:shadow-xl",
+            // photos-joueurs-rond : photo ronde centrée sur le joueur, agrandie au survol
+            "relative w-14 h-14 rounded-full object-cover object-center border-2 shadow-sm transition-transform duration-200 bg-muted origin-left hover:scale-[2.4] hover:z-30 hover:shadow-xl",
             state === "self" && "border-[#0EA5E9] ring-2 ring-[#0EA5E9]/40 scale-105",
             state === "locked" && "border-amber-500/40 grayscale-[40%] opacity-80",
             state === "free" && "border-background group-hover:border-[#0EA5E9]/50"
